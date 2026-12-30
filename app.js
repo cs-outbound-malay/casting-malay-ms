@@ -191,39 +191,24 @@ $("semua").addEventListener("click", async () => {
 });
 $("ganti").addEventListener("click", () => { msg.textContent = ""; showThanks(false); });
 
-$("baru").addEventListener("click", async () => {
-  if (rec || working || !confirm("Padam data dan rakaman pada peranti ini untuk pendaftar baharu?")) return;
-  try { localStorage.removeItem(KEY); } catch (e) {}
-  const d = await db;
-  if (d) await new Promise(ok => { const t = d.transaction("clips", "readwrite"); t.objectStore("clips").clear(); t.oncomplete = t.onerror = ok; });
-  location.reload();
-});
-
 form.addEventListener("submit", e => e.preventDefault());
 window.addEventListener("beforeunload", e => { if (rec || (working && !$("bar").hidden)) e.preventDefault(); });
 if (CONFIG.NDA_URL) $("nda").href = CONFIG.NDA_URL;
 
-try {
-  const saved = JSON.parse(localStorage.getItem(KEY));
-  if (saved) {
-    session = { id: saved.id, token: saved.token, info: saved.info };
-    done = new Set(saved.done);
-    // isi semula biodata yang pernah dihantar
-    Object.entries(saved.info || {}).forEach(([name, value]) => {
-      const el = form.elements[name];
-      if (!el) return;
-      if (el.type === "checkbox") el.checked = true; else el.value = value;
-    });
-  }
-} catch (e) {}
+// Pernah menghantar? Mulakan borang baharu. Rakaman yang sudah dihantar dibuang, yang belum dihantar disimpan.
+let sent = [];
+try { sent = JSON.parse(localStorage.getItem(KEY))?.done || []; localStorage.removeItem(KEY); } catch (e) {}
 
 db.then(d => {
   if (!d) return render();
-  const store = d.transaction("clips").objectStore("clips");
+  const store = d.transaction("clips", "readwrite").objectStore("clips");
   const req = store.openCursor();
   req.onsuccess = () => {
     const c = req.result;
-    if (c) { clips[c.key] = c.value; c.continue(); } else render();
+    if (!c) return render();
+    if (sent.includes(Number(c.key.split("-")[0]))) c.delete();
+    else clips[c.key] = c.value;
+    c.continue();
   };
 });
 
