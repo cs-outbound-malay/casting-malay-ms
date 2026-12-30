@@ -88,7 +88,7 @@ $("tabs").querySelectorAll("button").forEach((b, s) => b.addEventListener("click
 // gabungkan semua bahagian menjadi satu fail WAV
 async function merge(s) {
   const blobs = TURNS[s].map((_, t) => clips[key(s, t)]).filter(Boolean);
-  let rate = 44100, parts;
+  let rate = 24000, parts;   // 24 kHz: fail lebih ringan, muat naik lebih cepat
   for (;;) {
     const ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: rate });
     parts = [];
@@ -96,8 +96,8 @@ async function merge(s) {
       for (const b of blobs) parts.push((await ctx.decodeAudioData(await b.arrayBuffer())).getChannelData(0).slice());
     } finally { ctx.close(); }
     const size = parts.reduce((n, p) => n + p.length + rate * JEDA, 0) * 2;
-    if (size < 29 * 1024 * 1024 || rate === 22050) break;
-    rate = 22050;   // terlalu besar: kecilkan fail
+    if (size < 29 * 1024 * 1024 || rate === 16000) break;
+    rate = 16000;   // terlalu besar: kecilkan fail
   }
   const length = parts.reduce((n, p) => n + p.length + Math.round(rate * JEDA), 0);
   const view = new DataView(new ArrayBuffer(44 + length * 2));
@@ -142,9 +142,12 @@ async function sendScenes(list) {
   if (!session && !form.reportValidity()) { msg.textContent = "Lengkapkan maklumat anda dan tandakan persetujuan dahulu."; return false; }
   working = true; render();
   const bar = $("bar"); bar.hidden = false; bar.value = 0;
-  let ok = false;
+  let ok = false, end = 0;
+  // bar bergerak perlahan semasa menunggu setiap fail
+  const timer = setInterval(() => bar.value += Math.max(0, end - bar.value) * 0.06, 300);
   try {
     for (const [n, s] of list.entries()) {
+      end = (n + 0.95) / list.length * 100;
       msg.textContent = `Memuat naik senario ${s + 1} (${n + 1} daripada ${list.length}). Jangan tutup halaman ini.`;
       const data = await toBase64(await merge(s));
       if (!session) {
@@ -164,7 +167,7 @@ async function sendScenes(list) {
       session = null; done.clear();
       try { localStorage.removeItem(KEY); } catch (e) {}
     }
-  } finally { bar.hidden = true; working = false; render(); }
+  } finally { clearInterval(timer); bar.hidden = true; working = false; render(); }
   return ok;
 }
 
