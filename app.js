@@ -1,60 +1,103 @@
 const DEADLINE = new Date("2027-01-07T23:59:00+08:00");
 const KEY = "casting-ms-sesi";
 const NAMES = ["Kutipan Kewangan", "Pemasaran Pinjaman", "Logistik Kargo", "E-dagang Runcit"];
-const JEDA = 0.6;   // saat jeda antara bahagian dalam fail gabungan
+const RATE = 24000, MIN = 10, MAX = 300;   // Hz, saat minimum, saat maksimum
 const $ = id => document.getElementById(id);
 const form = $("form"), msg = $("msg");
+const scenes = [0, 1, 2, 3];
 
-// setiap giliran "K:" ialah satu rakaman, dengan baris pelanggan sebelumnya sebagai isyarat
-const TURNS = SKRIP.map(text => {
-  const out = []; let cue = "";
-  text.split("\n").forEach(l => {
-    if (l.startsWith("P:")) cue = l.slice(3);
-    else if (l.startsWith("K:")) { out.push({ cue, say: l.slice(3) }); cue = ""; }
-  });
-  return out;
-});
-
-let scene = 0, turn = 0, rec = null, working = false, session = null, done = new Set();
-const clips = {};   // "senario-giliran" -> Blob
-const key = (s = scene, t = turn) => `${s}-${t}`;
-const count = s => TURNS[s].filter((_, t) => clips[key(s, t)]).length;
+let scene = 0, rec = null, working = false, session = null, done = new Set();
+const clips = {}, history = [[], [], [], []];   // sampel audio bagi setiap kategori
+let from = 0, to = 0, anchor = null;            // bahagian gelombang yang dipilih
+const secs = s => clips[s] ? clips[s].length / RATE : 0;
+const complete = s => secs(s) >= MIN && secs(s) <= MAX;
+const clock = x => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, "0")}`;
 
 // simpan rakaman pada peranti supaya tidak hilang bila halaman ditutup
 const db = new Promise(ok => {
   try {
-    const r = indexedDB.open("casting-ms-giliran", 1);
+    const r = indexedDB.open("casting-ms-kategori", 1);
     r.onupgradeneeded = () => r.result.createObjectStore("clips");
     r.onsuccess = () => ok(r.result); r.onerror = () => ok(null);
   } catch (e) { ok(null); }
 });
-const keep = async (k, blob) => { const d = await db; if (d) try { d.transaction("clips", "readwrite").objectStore("clips").put(blob, k); } catch (e) {} };
+const keep = async s => {
+  const d = await db;
+  if (d) try { const t = d.transaction("clips", "readwrite").objectStore("clips"); clips[s] ? t.put(clips[s], s) : t.delete(s); } catch (e) {}
+};
+
+function toWav(samples) {
+  const view = new DataView(new ArrayBuffer(44 + samples.length * 2));
+  const text = (at, x) => [...x].forEach((c, i) => view.setUint8(at + i, c.charCodeAt(0)));
+  text(0, "RIFF"); view.setUint32(4, 36 + samples.length * 2, true); text(8, "WAVEfmt ");
+  view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+  view.setUint32(24, RATE, true); view.setUint32(28, RATE * 2, true);
+  view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+  text(36, "data"); view.setUint32(40, samples.length * 2, true);
+  samples.forEach((v, i) => view.setInt16(44 + i * 2, Math.max(-1, Math.min(1, v)) * 32767, true));
+  return new Blob([view], { type: "audio/wav" });
+}
+async function decode(blob) {
+  const ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: RATE });
+  try { return (await ctx.decodeAudioData(await blob.arrayBuffer())).getChannelData(0).slice(); }
+  finally { ctx.close(); }
+}
+const join = (a, b) => { const out = new Float32Array(a.length + b.length); out.set(a); out.set(b, a.length); return out; };
+
+// ganti rakaman kategori s (boleh diundur)
+function setClip(s, samples) {
+  history[s].push(clips[s]); if (history[s].length > 5) history[s].shift();
+  if (samples) clips[s] = samples; else delete clips[s];
+  if (done.delete(s)) msg.textContent = "Rakaman diubah. Hantar semula supaya kami terima versi baharu.";
+  from = to = 0; save(); keep(s);
+}
+
+function draw() {
+  const c = $("wave"), g = c.getContext("2d"), s = clips[scene], w = c.width, h = c.height;
+  g.clearRect(0, 0, w, h);
+  if (!s) return;
+  g.fillStyle = "#ffd5d5"; g.fillRect(from * w, 0, (to - from) * w, h);
+  g.fillStyle = "#2348b8";
+  const step = s.length / w;
+  for (let x = 0; x < w; x++) {
+    let peak = 0;
+    for (let k = Math.floor(x * step); k < (x + 1) * step && k < s.length; k += 8) peak = Math.max(peak, Math.abs(s[k]));
+    g.fillRect(x, (h - Math.max(1, peak * h)) / 2, 1, Math.max(1, peak * h));
+  }
+  $("buang").disabled = (to - from) * secs(scene) < 0.2;
+}
 
 function render(note) {
-  const t = TURNS[scene][turn], total = TURNS[scene].length, clip = clips[key()], recording = !!rec;
+  const clip = clips[scene], on = !!rec, busy = on || working;
   $("tabs").querySelectorAll("button").forEach((b, s) => {
-    b.textContent = `${done.has(s) ? "✓ " : ""}${s + 1}. ${NAMES[s]} (${count(s)}/${TURNS[s].length})`;
-    b.className = s === scene ? "on" : "";
-    b.disabled = recording || working;
+    b.textContent = `${done.has(s) ? "✓ " : ""}${s + 1}. ${NAMES[s]}${clips[s] ? " (" + clock(secs(s)) + ")" : ""}`;
+    b.className = s === scene ? "on" : ""; b.disabled = busy;
   });
-  $("step").textContent = `Bahagian ${turn + 1} daripada ${total}`;
-  $("pos").max = total; $("pos").value = turn + 1;
-  $("cue").hidden = !t.cue; $("cue").textContent = "Pelanggan: " + t.cue;
-  $("say").textContent = t.say;
-  $("rec").textContent = recording ? "■ Berhenti" : clip ? "↺ Rakam semula" : "● Rakam";
+  $("script").replaceChildren(...SKRIP[scene].split("\n").filter(l => /^[KP]:/.test(l)).map(l => {
+    const p = document.createElement("p");
+    p.className = l[0] === "K" ? "say" : "cue";
+    p.textContent = (l[0] === "K" ? "Anda: " : "Pelanggan: ") + l.slice(2).trim();
+    return p;
+  }));
+  $("rec").textContent = on ? "■ Berhenti" : clip ? "➕ Sambung rakaman" : "● Mula rakam";
   $("rec").disabled = working;
+  $("pause").hidden = !on;
+  $("pause").textContent = rec?.state === "paused" ? "▶ Teruskan" : "⏸ Jeda";
+  $("edit").hidden = !clip || busy;
+  $("undo").disabled = busy || !history[scene].length;
   const player = $("player");
-  player.hidden = !clip || recording;
-  if (clip && player.blob !== clip) { player.blob = clip; player.src = URL.createObjectURL(clip); }
-  if (!clip || recording) player.pause();
-  $("prev").disabled = recording || turn === 0;
-  $("next").disabled = recording || turn === total - 1;
-  $("send").textContent = `⬆ ${done.has(scene) ? "Hantar semula" : "Hantar"} senario ${scene + 1} (${count(scene)}/${total} bahagian)`;
-  $("send").disabled = recording || working || count(scene) < total || Date.now() > DEADLINE;
-  const total4 = [0, 1, 2, 3].filter(s => done.has(s) || count(s) === TURNS[s].length).length;
-  $("semua").textContent = `✔ Hantar semua (${total4}/4 senario siap)`;
-  $("semua").disabled = recording || working || !total4 || Date.now() > DEADLINE;
-  $("state").textContent = note ?? (recording ? "Sedang merakam..." : clip ? "✓ Bahagian ini sudah dirakam." : "");
+  if (clip && player.clip !== clip) { player.clip = clip; player.src = URL.createObjectURL(toWav(clip)); }
+  if (!clip || on) player.pause();
+  draw();
+  const ready = scenes.filter(s => done.has(s) || complete(s)).length, closed = Date.now() > DEADLINE;
+  $("send").textContent = `⬆ Hantar kategori ${scene + 1} sahaja`;
+  $("send").disabled = busy || !complete(scene) || closed;
+  $("semua").textContent = `✔ Hantar semua (${ready}/4 kategori siap)`;
+  $("semua").disabled = busy || !ready || closed;
+  $("state").textContent = note ?? (on ? "" : !clip ? "Belum ada rakaman."
+    : secs(scene) < MIN ? `Terlalu pendek (minimum ${MIN} saat). Tekan Sambung rakaman.`
+    : secs(scene) > MAX ? "Melebihi 5 minit. Sila potong sebahagian."
+    : `✓ Rakaman siap ${clock(secs(scene))}`);
 }
 
 $("rec").addEventListener("click", async () => {
@@ -63,57 +106,56 @@ $("rec").addEventListener("click", async () => {
   working = true; render("Membuka mikrofon...");
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-    const chunks = [], k = key(), s = scene;
+    const chunks = [], s = scene, before = secs(s);
+    let total = 0;
     rec = new MediaRecorder(stream);
+    const timer = setInterval(() => {
+      if (rec?.state !== "recording") return;
+      total += 0.25;
+      $("state").textContent = "● Merakam " + clock(before + total);
+      if (before + total >= MAX) rec.stop();
+    }, 250);
     rec.ondataavailable = e => chunks.push(e.data);
-    rec.onstop = () => {
+    rec.onstop = async () => {
+      clearInterval(timer);
       stream.getTracks().forEach(x => x.stop());
-      clips[k] = new Blob(chunks, { type: rec.mimeType });
-      keep(k, clips[k]);
-      const changed = done.delete(s);
-      rec = null; save();
-      render(changed ? "Rakaman diganti. Tekan Hantar semula supaya kami terima versi baharu." : undefined);
+      const type = rec.mimeType;
+      rec = null; working = true; render("Memproses...");
+      let note;
+      try {
+        const extra = await decode(new Blob(chunks, { type }));
+        setClip(s, clips[s] ? join(clips[s], extra) : extra);
+      } catch (e) { note = "Rakaman gagal diproses. Cuba lagi."; }
+      working = false; render(note);
     };
-    rec.start();
+    rec.start(1000);
     working = false; render();
   } catch (e) {
     rec = null; working = false;
     render("Mikrofon tidak boleh digunakan. Benarkan akses mikrofon, atau buka pautan di Chrome/Safari.");
   }
 });
-$("prev").addEventListener("click", () => { turn--; render(); });
-$("next").addEventListener("click", () => { turn++; render(); });
-$("tabs").querySelectorAll("button").forEach((b, s) => b.addEventListener("click", () => { scene = s; turn = 0; msg.textContent = ""; render(); }));
+$("pause").addEventListener("click", () => {
+  if (!rec) return;
+  rec.state === "paused" ? rec.resume() : rec.pause();
+  render(rec.state === "paused" ? "Dijeda. Tekan Teruskan." : "● Merakam");
+});
+$("tabs").querySelectorAll("button").forEach((b, s) => b.addEventListener("click", () => { scene = s; from = to = 0; msg.textContent = ""; render(); }));
 
-// gabungkan semua bahagian menjadi satu fail WAV
-async function merge(s) {
-  const blobs = TURNS[s].map((_, t) => clips[key(s, t)]).filter(Boolean);
-  let rate = 24000, parts;   // 24 kHz: fail lebih ringan, muat naik lebih cepat
-  for (;;) {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: rate });
-    parts = [];
-    try {
-      for (const b of blobs) parts.push((await ctx.decodeAudioData(await b.arrayBuffer())).getChannelData(0).slice());
-    } finally { ctx.close(); }
-    const size = parts.reduce((n, p) => n + p.length + rate * JEDA, 0) * 2;
-    if (size < 29 * 1024 * 1024 || rate === 16000) break;
-    rate = 16000;   // terlalu besar: kecilkan fail
-  }
-  const length = parts.reduce((n, p) => n + p.length + Math.round(rate * JEDA), 0);
-  const view = new DataView(new ArrayBuffer(44 + length * 2));
-  const text = (at, x) => [...x].forEach((c, i) => view.setUint8(at + i, c.charCodeAt(0)));
-  text(0, "RIFF"); view.setUint32(4, 36 + length * 2, true); text(8, "WAVEfmt ");
-  view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
-  view.setUint32(24, rate, true); view.setUint32(28, rate * 2, true);
-  view.setUint16(32, 2, true); view.setUint16(34, 16, true);
-  text(36, "data"); view.setUint32(40, length * 2, true);
-  let at = 44;
-  parts.forEach(p => {
-    p.forEach(v => { view.setInt16(at, Math.max(-1, Math.min(1, v)) * 32767, true); at += 2; });
-    at += Math.round(rate * JEDA) * 2;   // jeda pendek antara bahagian
-  });
-  return new Blob([view], { type: "audio/wav" });
-}
+const at = e => { const r = $("wave").getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); };
+$("wave").addEventListener("pointerdown", e => { anchor = from = to = at(e); $("wave").setPointerCapture(e.pointerId); draw(); });
+$("wave").addEventListener("pointermove", e => { if (anchor === null) return; from = Math.min(anchor, at(e)); to = Math.max(anchor, at(e)); draw(); });
+["pointerup", "pointercancel"].forEach(n => $("wave").addEventListener(n, () => anchor = null));
+$("buang").addEventListener("click", () => {
+  const s = clips[scene], out = join(s.subarray(0, Math.floor(from * s.length)), s.subarray(Math.ceil(to * s.length)));
+  setClip(scene, out.length ? out : null); render();
+});
+$("undo").addEventListener("click", () => {
+  const prev = history[scene].pop();
+  if (prev) clips[scene] = prev; else delete clips[scene];
+  done.delete(scene); from = to = 0; save(); keep(scene); render();
+});
+$("hapus").addEventListener("click", () => { if (confirm("Padam rakaman kategori ini?")) { setClip(scene, null); render(); } });
 
 async function api(body) {
   const res = await fetch(CONFIG.API_URL, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(body) });
@@ -134,8 +176,6 @@ function checkPerson() {
   if (session && email && email !== (session.info?.email || "").trim().toLowerCase()) { session = null; done.clear(); render(); }
 }
 
-const complete = s => count(s) === TURNS[s].length;
-const scenes = [0, 1, 2, 3];
 
 // hantar senario dalam senarai, satu fail bagi setiap senario. Pulangkan true jika semua berjaya.
 async function sendScenes(list) {
@@ -149,7 +189,7 @@ async function sendScenes(list) {
     for (const [n, s] of list.entries()) {
       end = (n + 0.95) / list.length * 100;
       msg.textContent = `Memuat naik senario ${s + 1} (${n + 1} daripada ${list.length}). Jangan tutup halaman ini.`;
-      const data = await toBase64(await merge(s));
+      const data = await toBase64(toWav(clips[s]));
       if (!session) {
         const info = { ...formInfo(), nda_url: CONFIG.NDA_URL };
         const out = await api({ action: "daftar", data: info });
@@ -176,7 +216,7 @@ $("send").addEventListener("click", async () => {
   checkPerson();
   if (!complete(s) || !await sendScenes([s])) return;
   const next = scenes.find(i => !done.has(i));
-  if (next !== undefined) { scene = next; turn = 0; render(); }
+  if (next !== undefined) { scene = next; from = to = 0; render(); }
 });
 
 function showThanks(on) {
@@ -209,7 +249,7 @@ db.then(d => {
   req.onsuccess = () => {
     const c = req.result;
     if (!c) return render();
-    if (sent.includes(Number(c.key.split("-")[0]))) c.delete();
+    if (sent.includes(c.key)) c.delete();
     else clips[c.key] = c.value;
     c.continue();
   };

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Uji Bakat Suara Sema (MS)</title>
-<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style.css?v=21">
 </head>
 <body>
 <main>
@@ -55,18 +55,21 @@
 <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
 <label class="check"><input type="checkbox" name="setuju" required><span>Saya bersetuju Sema menyimpan data dan rakaman saya untuk menilai uji bakat ini, dan saya memahami syarat penggunaan di atas.</span></label>
 <h2>Rakam suara anda</h2>
-<p class="small">Pilih senario, rakam satu bahagian demi satu, kemudian tekan <b>Hantar</b> selepas semua bahagian senario itu dirakam (satu senario menjadi satu fail). Silap? Tekan <b>Rakam semula</b>. Selepas dihantar pun, anda masih boleh ganti dan hantar semula.</p>
+<p class="small">Pilih kategori, tekan <b>Mula rakam</b> dan baca semua baris anda dalam satu rakaman (minimum 10 saat). Boleh jeda, sambung, potong atau padam.</p>
 <div id="tabs" class="tabs"><button type="button"></button><button type="button"></button><button type="button"></button><button type="button"></button></div>
 <div class="turn">
-<div class="small" id="step"></div>
-<progress id="pos" value="1"></progress>
-<p id="cue" class="cue"></p>
-<p class="small"><b>Anda baca:</b></p>
-<p id="say" class="say"></p>
-<button type="button" id="rec" class="big">● Rakam</button>
-<audio id="player" controls hidden></audio>
+<div id="script" class="script"></div>
+<button type="button" id="rec" class="big"></button>
+<button type="button" id="pause" class="big" hidden></button>
 <div id="state" class="msg" role="status"></div>
-<div class="nav"><button type="button" id="prev">← Kembali</button><button type="button" id="next">Seterusnya →</button></div>
+<div id="edit" hidden>
+<audio id="player" controls></audio>
+<p class="small">Nak potong? Seret jari pada gelombang untuk pilih bahagian, kemudian tekan Potong.</p>
+<canvas id="wave" width="600" height="80" aria-label="Gelombang rakaman"></canvas>
+<button type="button" id="buang" disabled>✂ Potong pilihan</button>
+<button type="button" id="hapus">🗑 Padam semua</button>
+</div>
+<button type="button" id="undo">↶ Undur</button>
 </div>
 <progress id="bar" max="100" hidden></progress>
 <div id="msg" class="msg" role="status"></div>
@@ -86,6 +89,6 @@
 </main>
 <script src="config.js"></script>
 <script src="scripts.js?v=3"></script>
-<script src="app.js?v=26"></script>
+<script src="app.js?v=27"></script>
 </body>
 </html>
