@@ -57,7 +57,8 @@ function save() {
 
 let speed = 150000;   // bait sesaat, dikemas kini selepas setiap muat naik
 function markDone(i) {
-  done.add(i); $("total").value = done.size; $("total").hidden = false; lock(i, false);
+  done.add(i); if (!recorded[i]) parts[i].box.querySelector(".timer").textContent = "";
+  $("total").value = done.size; $("total").hidden = false; lock(i, false);
   parts[i].status.textContent = "✓ Sudah dimuat naik. Boleh diganti sebelum tarikh tutup.";
   if (done.size === 4) {
     button.disabled = true; $("semua").disabled = true;
@@ -90,7 +91,7 @@ async function sendScene(i) {
   const file = recorded[i];
   if (active && active.button === parts[i].box.querySelector(".rec")) { status.textContent = "Hentikan rakaman dahulu."; return; }
   if (!file) { status.textContent = "Belum ada rakaman."; return; }
-  if (tooShort[i]) { status.textContent = "Rakaman belum memenuhi tempoh 40 saat–5 minit."; return; }
+  if (tooShort[i] && !form.classList.contains("mode-telefon")) { status.textContent = "Rakaman belum memenuhi tempoh 40 saat–5 minit."; return; }
   if (file.size > MAX) { status.textContent = "Fail melebihi 30 MB."; return; }
   if (!CONFIG.API_URL) { status.textContent = "Borang belum disambungkan (API_URL kosong)."; return; }
   if (!CONFIG.NDA_URL) { status.textContent = "Pautan NDA belum tersedia."; return; }
@@ -105,7 +106,10 @@ async function sendScene(i) {
       : "Hampir siap, sila tunggu. Jangan tutup halaman ini.";
   };
   bar.hidden = false; show();
-  const timer = setInterval(show, 500);
+  const timer = setInterval(() => {
+    show();
+    if (form.classList.contains("mode-telefon")) msg.textContent = status.textContent;
+  }, 500);
   $("total").value = done.size; $("total").hidden = false;
   try {
     await register();
@@ -134,7 +138,19 @@ function autoSend(i) {
   if (queued.has(i)) return;
   queued.add(i);
   parts[i].status.textContent = "Menunggu giliran untuk dimuat naik...";
-  queue = queue.then(() => { queued.delete(i); return sendScene(i); }).catch(() => {});
+  queue = queue.then(() => { queued.delete(i); return sendScene(i); }).catch(() => {}).then(finishPhone);
+}
+// mod telefon: selesai sebaik sahaja semua fail yang dipilih sudah masuk
+function finishPhone() {
+  if (!form.classList.contains("mode-telefon") || queued.size || active) return;
+  const failed = [0, 1, 2, 3].find(i => recorded[i] && !done.has(i));
+  if (failed !== undefined) msg.textContent = parts[failed].status.textContent;
+  else if (done.size) showThanks();
+}
+function showThanks() {
+  document.querySelector("main").hidden = true;
+  $("terima").hidden = false;
+  scrollTo(0, 0);
 }
 $("ganti").addEventListener("click", () => {
   $("terima").hidden = true;
@@ -146,6 +162,12 @@ form.addEventListener("submit", e => {
   e.preventDefault();
   const rest = [0, 1, 2, 3].filter(i => !done.has(i) && !busy.has(i));
   const missing = rest.find(i => !recorded[i] || tooShort[i]);
+  if (form.classList.contains("mode-telefon")) {
+    const picked = rest.filter(i => recorded[i]);
+    if (!picked.length) msg.textContent = "Pilih fail dahulu.";
+    picked.forEach(autoSend);
+    return;
+  }
   if (missing !== undefined) { msg.textContent = `Senario ${missing + 1} belum ada rakaman 40 saat–5 minit.`; return; }
   rest.forEach(autoSend);
 });

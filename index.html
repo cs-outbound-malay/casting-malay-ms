@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Uji Bakat Suara Sema (MS)</title>
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
 <main>
@@ -68,9 +68,11 @@
 <div class="upload telefon">
 <p class="small">Fail dihantar <b>secara automatik</b> selepas dipilih.</p>
 <p><a class="btn" href="skrip-casting-MS.pdf" download>⬇ Muat turun semua skrip (PDF)</a></p>
-<label for="semua">Muat naik keempat-empat fail sekali gus</label>
+<label for="semua">Muat naik rakaman anda (maksimum 4 fail)</label>
 <input id="semua" type="file" accept="audio/*,.wav,.mp3,.m4a" multiple>
 <p class="small">Namakan fail 1, 2, 3, 4 mengikut nombor senario supaya susunannya betul. WAV, MP3 atau M4A.</p>
+<label for="folder">Atau pilih satu folder (komputer)</label>
+<input id="folder" type="file" webkitdirectory multiple>
 <div id="semuaMsg" class="msg" role="status"></div>
 </div>
 
@@ -128,8 +130,8 @@
 </section>
 <script src="config.js"></script>
 <script src="scripts.js?v=3"></script>
-<script src="recorder.js?v=10"></script>
-<script src="editor.js?v=8"></script>
-<script src="app.js?v=14"></script>
+<script src="recorder.js?v=13"></script>
+<script src="editor.js?v=9"></script>
+<script src="app.js?v=16"></script>
 </body>
 </html>

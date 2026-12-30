@@ -45,3 +45,4 @@ input[type=radio]{width:auto;margin-top:5px}
 .takes button{margin:8px 8px 0 0;padding:8px 12px}
 .sending .takes .guna{pointer-events:none;opacity:.5}
 progress{display:block;width:100%;height:14px;margin-top:8px;accent-color:#2348b8}
+.mode-telefon .scene{display:none}

@@ -45,6 +45,7 @@ function setAudio(i, file, note, edited) {
   box.querySelector(".timer").textContent = note;
   // hantar automatik selepas rakaman, muat naik atau suntingan
   if (edited) autoSend(i);
+  else if (box.closest(".mode-telefon")) autoSend(i);
   else edits[i].load(file).catch(() => {}).then(() => autoSend(i));
 }
 
@@ -128,11 +129,12 @@ boxes.forEach((box, i) => {
   });
 });
 
-document.getElementById("semua").addEventListener("change", async e => {
+["semua", "folder"].forEach(id => document.getElementById(id).addEventListener("change", async e => {
   const note = document.getElementById("semuaMsg");
-  const files = [...e.target.files].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  const files = [...e.target.files].filter(f => /\.(wav|mp3|m4a)$/i.test(f.name)).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
   e.target.value = "";
   if (active) { note.textContent = "Hentikan rakaman dahulu."; return; }
+  if (!files.length) { note.textContent = "Tiada fail WAV, MP3 atau M4A."; return; }
   if (files.length > 4) { note.textContent = "Pilih maksimum 4 fail."; return; }
   // 4 fail: ikut susunan nama. Kurang daripada 4: isi senario yang masih kosong.
   const slots = [0, 1, 2, 3].filter(i => !locked.has(i) && (files.length === 4 || (!done.has(i) && (!recorded[i] || tooShort[i]))));
@@ -147,11 +149,11 @@ document.getElementById("semua").addEventListener("change", async e => {
       tooShort[i] = false;
       setAudio(i, file, `✓ Fail dipilih: ${f.name}`);
     }
-    note.textContent = `✓ ${files.length} fail dipilih. Tekan Main di setiap senario untuk semak.`;
+    note.textContent = `✓ ${files.length} fail dipilih.`;
   } catch (err) {
     note.textContent = "Ada fail yang tidak boleh dibaca. Gunakan WAV, MP3 atau M4A.";
   } finally { active = null; }
-});
+}));
 
 // Semua rakaman disimpan pada peranti talent (IndexedDB) sehingga mereka memadamnya
 const takes = boxes.map(() => []);
