@@ -83,7 +83,7 @@ async function sendScene(i) {
   const file = recorded[i];
   if (active && active.button === parts[i].box.querySelector(".rec")) { status.textContent = "Hentikan rakaman dahulu."; return; }
   if (!file) { status.textContent = "Belum ada rakaman."; return; }
-  if (tooShort[i]) { status.textContent = "Rakaman belum memenuhi tempoh 1–5 minit."; return; }
+  if (tooShort[i]) { status.textContent = "Rakaman belum memenuhi tempoh 40 saat–5 minit."; return; }
   if (file.size > MAX) { status.textContent = "Fail melebihi 30 MB."; return; }
   if (!CONFIG.API_URL) { status.textContent = "Borang belum disambungkan (API_URL kosong)."; return; }
   if (!CONFIG.NDA_URL) { status.textContent = "Pautan NDA belum tersedia."; return; }
@@ -110,7 +110,7 @@ form.addEventListener("submit", async e => {
   e.preventDefault();
   const rest = [0, 1, 2, 3].filter(i => !done.has(i) && !busy.has(i));
   const missing = rest.find(i => !recorded[i] || tooShort[i]);
-  if (missing !== undefined) { msg.textContent = `Senario ${missing + 1} belum ada rakaman 1–5 minit.`; return; }
+  if (missing !== undefined) { msg.textContent = `Senario ${missing + 1} belum ada rakaman 40 saat–5 minit.`; return; }
   for (const i of rest) await sendScene(i);
 });
 

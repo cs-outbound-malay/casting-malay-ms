@@ -3,7 +3,7 @@ const recorded = [];
 let active = null;
 const isRecording = () => active !== null;
 const MAX_SECONDS = 300;
-const minSeconds = () => Math.min(CONFIG.MIN_SECONDS ?? 60, 60);
+const minSeconds = () => Math.min(CONFIG.MIN_SECONDS ?? 40, 40);
 
 function toWav(samples, rate) {
   const view = new DataView(new ArrayBuffer(44 + samples.length * 2));
@@ -113,7 +113,7 @@ boxes.forEach((box, i) => {
         const wav = await convert(new Blob(chunks));
         tooShort[i] = seconds < minSeconds();
         setAudio(i, new File([wav], `scene${i + 1}.wav`, { type: "audio/wav" }),
-          tooShort[i] ? `Terlalu pendek (${clock(seconds)}). Minimum 1 minit, sila rakam semula.` : `✓ Rakaman siap ${clock(seconds)}`);
+          tooShort[i] ? `Terlalu pendek (${clock(seconds)}). Minimum 40 saat, sila rakam semula.` : `✓ Rakaman siap ${clock(seconds)}`);
       } catch (e) {
         timer.textContent = "Rakaman gagal diproses. Cuba lagi.";
       } finally { active = null; }
