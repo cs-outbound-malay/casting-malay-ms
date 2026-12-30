@@ -58,3 +58,12 @@ button.link{background:none;color:#5b6575;padding:0;font-weight:400;text-decorat
 .thanks{background:#e8f6ec;border:1px solid #9fd0ad;border-radius:10px;padding:14px;margin-bottom:12px}
 .script{max-height:320px;overflow:auto;border:1px solid #dde1e8;border-radius:8px;padding:4px 12px}
 #wave{width:100%;height:80px;border:1px solid #c5ccd8;border-radius:8px;touch-action:none}
+.script{max-height:none;border:0;padding:0}
+.script p{margin:10px 0;padding:10px 14px;border-radius:10px;font-size:1rem;line-height:1.65}
+.script .say{background:#eef2fd;border-left:4px solid #2348b8;color:#1c2330}
+.script .cue{background:#f3f4f6;margin-left:28px;font-size:.9rem;font-style:normal;color:#5b6575}
+.script b{display:block;font-size:.75rem;letter-spacing:.03em;color:#2348b8}
+.script .cue b{color:#6b7280}
+#rec,#pause{position:sticky;bottom:12px;box-shadow:0 4px 14px #0003}
+#pause{bottom:74px}
+#buang,#hapus,#undo{margin:8px 6px 0 0;padding:9px 12px;background:#eef2fd;color:#2348b8}

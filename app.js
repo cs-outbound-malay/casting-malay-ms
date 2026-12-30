@@ -76,7 +76,9 @@ function render(note) {
   $("script").replaceChildren(...SKRIP[scene].split("\n").filter(l => /^[KP]:/.test(l)).map(l => {
     const p = document.createElement("p");
     p.className = l[0] === "K" ? "say" : "cue";
-    p.textContent = (l[0] === "K" ? "Anda: " : "Pelanggan: ") + l.slice(2).trim();
+    const who = document.createElement("b");
+    who.textContent = l[0] === "K" ? "ANDA BACA" : "PELANGGAN (berhenti seketika)";
+    p.append(who, l.slice(2).trim());
     return p;
   }));
   $("rec").textContent = on ? "■ Berhenti" : clip ? "➕ Sambung rakaman" : "● Mula rakam";
