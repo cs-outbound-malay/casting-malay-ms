@@ -1,4 +1,4 @@
-const DEADLINE = new Date("2027-01-06T23:59:00+08:00");
+const DEADLINE = new Date("2027-01-07T23:59:00+08:00");
 const KEY = "casting-ms-sesi";
 const NAMES = ["Kutipan Kewangan", "Pemasaran Pinjaman", "Logistik Kargo", "E-dagang Runcit"];
 const JEDA = 0.6;   // saat jeda antara bahagian dalam fail gabungan
