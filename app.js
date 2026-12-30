@@ -46,7 +46,7 @@ function lock(i, on) {
 }
 
 function lockDetails() {
-  form.querySelectorAll("input:not([type=file]),select,textarea").forEach(el => el.disabled = true);
+  form.querySelectorAll("input:not([type=file]):not([name=cara]),select,textarea").forEach(el => el.disabled = true);
 }
 
 function save() {
@@ -128,6 +128,22 @@ try {
 
 if (!CONFIG.NDA_URL) msg.textContent = "Pautan NDA belum tersedia, jadi borang belum boleh dihantar.";
 else $("nda").href = CONFIG.NDA_URL;
+
+// pilihan cara rakaman: di laman web atau dengan telefon
+const MODE = "casting-ms-cara";
+function setMode(mode) {
+  if (active && active.button) active.stop();
+  $("audio").hidden = false;
+  form.classList.toggle("mode-web", mode === "web");
+  form.classList.toggle("mode-telefon", mode === "telefon");
+  try { localStorage.setItem(MODE, mode); } catch (e) {}
+}
+form.querySelectorAll("[name=cara]").forEach(r => r.addEventListener("change", () => setMode(r.value)));
+try {
+  const radio = form.querySelector(`[name=cara][value="${localStorage.getItem(MODE)}"]`);
+  if (radio) { radio.checked = true; setMode(radio.value); }
+  else if (session) { form.querySelector("[name=cara][value=web]").checked = true; setMode("web"); }
+} catch (e) {}
 
 function tick() {
   const ms = DEADLINE - Date.now();

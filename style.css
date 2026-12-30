@@ -34,3 +34,8 @@ summary{cursor:pointer;font-weight:600;color:#2348b8}
 .editor canvas{width:100%;height:80px;border:1px solid #c5ccd8;border-radius:8px;touch-action:none;cursor:crosshair}
 .editor button{margin:8px 4px 0 0;padding:9px 12px}
 .sending .editor,.sending .rec{pointer-events:none;opacity:.5}
+label.pilih{display:flex;gap:10px;align-items:flex-start;font-weight:400;border:1px solid #c5ccd8;border-radius:10px;padding:12px;margin:8px 0;cursor:pointer}
+label.pilih:has(:checked){border-color:#2348b8;background:#eef2fd}
+input[type=radio]{width:auto;margin-top:5px}
+.mode-web .telefon,.mode-telefon .web{display:none}
+.mode-telefon .scene :is(p,details,.rec,.pause,.play,.editor,.hantar){display:none}

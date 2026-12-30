@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Uji Bakat Suara Sema (MS)</title>
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <main>
@@ -50,16 +50,30 @@
 <label for="rate">Kadar anda (USD bagi setiap jam audio siap)</label><input id="rate" name="rate" type="number" min="1" step="any" required>
 <p class="small">Termasuk pengangkutan dan makan. Kadar boleh dirunding.</p>
 
+<h2>Cara rakaman</h2>
+<label class="pilih"><input type="radio" name="cara" value="web" required><span><b>Rakam terus di laman web</b><br><span class="small">Skrip dan butang rakam dipaparkan di bawah.</span></span></label>
+<label class="pilih"><input type="radio" name="cara" value="telefon"><span><b>Rakam sendiri dengan telefon</b><br><span class="small">Muat turun skrip, rakam, kemudian muat naik 4 fail sekali gus.</span></span></label>
+
 <h2>Perjanjian Kerahsiaan (NDA)</h2>
 <p><a id="nda" target="_blank" rel="noopener">Buka dan baca NDA</a></p>
 <label class="check"><input type="checkbox" name="setuju_nda" id="setuju_nda" required><span>Saya telah membaca dan bersetuju dengan NDA.</span></label>
 
 <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
 <label class="check"><input type="checkbox" name="setuju" required><span>Saya bersetuju Sema menyimpan data dan rakaman saya untuk menilai uji bakat ini, dan saya memahami syarat penggunaan di atas.</span></label>
+<div id="audio" hidden>
 <h2>Audio uji bakat</h2>
+<div class="web">
 <p class="small">Selepas siap satu senario, tekan <b>Hantar</b> di bawahnya dan teruskan ke senario lain.</p>
 <p class="small">Satu rakaman bagi setiap senario (4 fail berasingan, 1–5 minit setiap satu). Penat? Tekan <b>Rehat</b>, kemudian <b>Sambung</b>. Tekan <b>Main</b> untuk semak suara anda.</p>
+</div>
+<div class="upload telefon">
 <p><a class="btn" href="skrip-casting-MS.pdf" download>⬇ Muat turun semua skrip (PDF)</a></p>
+<label for="semua">Muat naik keempat-empat fail sekali gus</label>
+<input id="semua" type="file" accept="audio/*,.wav,.mp3,.m4a" multiple>
+<p class="small">Namakan fail 1, 2, 3, 4 mengikut nombor senario supaya susunannya betul. WAV, MP3 atau M4A.</p>
+<div id="semuaMsg" class="msg" role="status"></div>
+</div>
+
 <div class="scene" data-scene="0">
 <h3>1. Kutipan Kewangan</h3>
 <p><b>Situasi:</b> Peringatan mesra: bil berakhir 4821, 240 (mata wang tempatan) belum diterima. Pelanggan berkata pendapatannya berkurang dan tidak boleh bayar penuh.</p>
@@ -97,21 +111,15 @@
 <audio controls hidden></audio>
 </div>
 
-<div class="upload">
-<label for="semua">Rakam dengan aplikasi telefon? Muat naik keempat-empat fail sekali gus</label>
-<input id="semua" type="file" accept="audio/*,.wav,.mp3,.m4a" multiple>
-<p class="small">Namakan fail 1, 2, 3, 4 mengikut nombor senario supaya susunannya betul. WAV, MP3 atau M4A.</p>
-<div id="semuaMsg" class="msg" role="status"></div>
-</div>
-
 <button id="kirim">Hantar semua yang belum dihantar</button>
+</div>
 <div id="msg" class="msg" role="status"></div>
 </form>
 </main>
 <script src="config.js"></script>
 <script src="scripts.js?v=3"></script>
 <script src="recorder.js?v=7"></script>
-<script src="editor.js?v=6"></script>
-<script src="app.js?v=7"></script>
+<script src="editor.js?v=7"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>
