@@ -3,6 +3,7 @@ const recorded = [];
 let active = null;
 const isRecording = () => active !== null;
 const MAX_SECONDS = 300;
+const minSeconds = () => Math.min(CONFIG.MIN_SECONDS ?? 60, 60);
 
 function toWav(samples, rate) {
   const view = new DataView(new ArrayBuffer(44 + samples.length * 2));
@@ -42,6 +43,11 @@ boxes.forEach((box, i) => {
   const button = box.querySelector(".rec"), play = box.querySelector(".play");
   const timer = box.querySelector(".timer"), player = box.querySelector("audio");
 
+  const pause = document.createElement("button");
+  pause.type = "button"; pause.className = "pause"; pause.hidden = true;
+  button.after(" ", pause);
+  pause.addEventListener("click", () => active && active.button === button && active.toggle());
+
   play.addEventListener("click", () => player.paused ? player.play() : player.pause());
   player.addEventListener("play", () => play.textContent = "❚❚ Jeda");
   ["pause", "ended"].forEach(e => player.addEventListener(e, () => play.textContent = "▶ Main"));
@@ -59,31 +65,47 @@ boxes.forEach((box, i) => {
       timer.textContent = "Mikrofon tidak boleh digunakan. Benarkan akses mikrofon, atau buka pautan ini di Chrome/Safari.";
       return;
     }
-    const chunks = [], rec = new MediaRecorder(stream), start = Date.now();
+    const chunks = [], rec = new MediaRecorder(stream);
+    let before = 0, since = Date.now();   // masa jeda tidak dikira
+    const elapsed = () => before + (rec.state === "paused" ? 0 : (Date.now() - since) / 1000);
     const tick = setInterval(() => {
-      const s = (Date.now() - start) / 1000;
+      if (rec.state !== "recording") return;
+      const s = elapsed();
       timer.textContent = "Merakam " + clock(s);
       if (s >= MAX_SECONDS) active.stop();
     }, 250);
-    active.stop = () => { if (rec.state !== "inactive") rec.stop(); };
+    let total = 0;
+    active.stop = () => { if (rec.state !== "inactive") { total = elapsed(); rec.stop(); } };
+    active.toggle = () => {
+      if (rec.state === "recording") {
+        before = elapsed(); rec.pause();
+        pause.textContent = "▶ Sambung";
+        timer.textContent = `Dijeda pada ${clock(before)}. Tekan Sambung untuk teruskan.`;
+      } else if (rec.state === "paused") {
+        since = Date.now(); rec.resume();
+        pause.textContent = "⏸ Rehat";
+      }
+    };
     rec.ondataavailable = e => chunks.push(e.data);
     rec.onstop = async () => {
       clearInterval(tick);
       stream.getTracks().forEach(t => t.stop());
-      const seconds = (Date.now() - start) / 1000;
+      const seconds = total;
+      pause.hidden = true;
       button.textContent = "● Rakam semula";
       timer.textContent = "Memproses...";
       try {
         const wav = await convert(new Blob(chunks));
-        tooShort[i] = seconds < (CONFIG.MIN_SECONDS ?? 120);
+        tooShort[i] = seconds < minSeconds();
         setAudio(i, new File([wav], `scene${i + 1}.wav`, { type: "audio/wav" }),
-          tooShort[i] ? `Terlalu pendek (${clock(seconds)}). Minimum 2 minit, sila rakam semula.` : `✓ Rakaman siap ${clock(seconds)}`);
+          tooShort[i] ? `Terlalu pendek (${clock(seconds)}). Minimum 1 minit, sila rakam semula.` : `✓ Rakaman siap ${clock(seconds)}`);
       } catch (e) {
         timer.textContent = "Rakaman gagal diproses. Cuba lagi.";
       } finally { active = null; }
     };
     button.textContent = "■ Berhenti";
     rec.start(1000);
+    pause.textContent = "⏸ Rehat"; pause.hidden = false;
   });
 });
 

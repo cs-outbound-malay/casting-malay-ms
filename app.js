@@ -12,11 +12,8 @@ if (CONFIG.BRIEF_URL) {
 
 if (CONFIG.NDA_URL) {
   $("nda").href = CONFIG.NDA_URL;
-  const opened = () => { $("setuju_nda").disabled = Boolean(session); $("ndaHint").hidden = true; };
-  $("nda").addEventListener("click", opened);
-  $("nda").addEventListener("auxclick", opened);
 } else {
-  $("ndaHint").textContent = "Pautan NDA belum tersedia, jadi borang belum boleh dihantar.";
+  msg.textContent = "Pautan NDA belum tersedia, jadi borang belum boleh dihantar.";
   button.disabled = true;
 }
 
