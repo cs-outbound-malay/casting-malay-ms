@@ -54,8 +54,8 @@ function save() {
 }
 
 function markDone(i) {
-  done.add(i); lock(i, true);
-  parts[i].status.textContent = "✓ Sudah dimuat naik";
+  done.add(i); lock(i, false);
+  parts[i].status.textContent = "✓ Sudah dimuat naik. Boleh diganti sebelum tarikh tutup.";
   if (done.size === 4) {
     button.disabled = true; $("semua").disabled = true;
     document.querySelector("main").hidden = true;
@@ -83,6 +83,7 @@ function register() {
 async function sendScene(i) {
   const { status } = parts[i];
   if (done.has(i) || busy.has(i)) return;
+  if (Date.now() > DEADLINE) { status.textContent = "Penyertaan telah ditutup."; return; }
   const file = recorded[i];
   if (active && active.button === parts[i].box.querySelector(".rec")) { status.textContent = "Hentikan rakaman dahulu."; return; }
   if (!file) { status.textContent = "Belum ada rakaman."; return; }
@@ -108,16 +109,32 @@ async function sendScene(i) {
   } finally { busy.delete(i); }
 }
 
-// butang bawah: hantar semua yang belum, satu demi satu
-form.addEventListener("submit", async e => {
+// barisan hantar: satu fail pada satu masa supaya tidak membebankan internet
+const queued = new Set();
+let queue = Promise.resolve();
+function autoSend(i) {
+  done.delete(i);
+  button.disabled = $("semua").disabled = false;
+  if (queued.has(i)) return;
+  queued.add(i);
+  parts[i].status.textContent = "Menunggu giliran untuk dimuat naik...";
+  queue = queue.then(() => { queued.delete(i); return sendScene(i); }).catch(() => {});
+}
+$("ganti").addEventListener("click", () => {
+  $("terima").hidden = true;
+  document.querySelector("main").hidden = false;
+});
+
+// butang bawah: hantar semua yang belum
+form.addEventListener("submit", e => {
   e.preventDefault();
   const rest = [0, 1, 2, 3].filter(i => !done.has(i) && !busy.has(i));
   const missing = rest.find(i => !recorded[i] || tooShort[i]);
   if (missing !== undefined) { msg.textContent = `Senario ${missing + 1} belum ada rakaman 40 saat–5 minit.`; return; }
-  for (const i of rest) await sendScene(i);
+  rest.forEach(autoSend);
 });
 
-window.addEventListener("beforeunload", e => { if (busy.size) e.preventDefault(); });
+window.addEventListener("beforeunload", e => { if (busy.size || queued.size) e.preventDefault(); });
 
 try {
   const saved = JSON.parse(localStorage.getItem(KEY));

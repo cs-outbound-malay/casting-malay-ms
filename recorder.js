@@ -41,7 +41,9 @@ function setAudio(i, file, note, edited) {
   player.src = URL.createObjectURL(file); player.hidden = false;
   box.querySelector(".play").disabled = false;
   box.querySelector(".timer").textContent = note;
-  if (!edited) edits[i].load(file);
+  // hantar automatik selepas rakaman, muat naik atau suntingan
+  if (edited) autoSend(i);
+  else edits[i].load(file).catch(() => {}).then(() => autoSend(i));
 }
 
 boxes.forEach((box, i) => {
@@ -132,7 +134,7 @@ document.getElementById("semua").addEventListener("change", async e => {
   if (active) { note.textContent = "Hentikan rakaman dahulu."; return; }
   if (files.length > 4) { note.textContent = "Pilih maksimum 4 fail."; return; }
   // 4 fail: ikut susunan nama. Kurang daripada 4: isi senario yang masih kosong.
-  const slots = [0, 1, 2, 3].filter(i => !locked.has(i) && (files.length === 4 || !recorded[i] || tooShort[i]));
+  const slots = [0, 1, 2, 3].filter(i => !locked.has(i) && (files.length === 4 || (!done.has(i) && (!recorded[i] || tooShort[i]))));
   if (files.length > slots.length) { note.textContent = "Untuk menggantikan rakaman, pilih keempat-empat fail sekali gus."; return; }
   active = { button: null, stop() {} };
   note.textContent = "Memproses fail...";
