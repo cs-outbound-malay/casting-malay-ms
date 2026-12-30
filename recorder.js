@@ -18,14 +18,44 @@ function toWav(samples, rate) {
 
 const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
+async function convert(blob) {
+  const ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 44100 });
+  try {
+    const audio = await ctx.decodeAudioData(await blob.arrayBuffer());
+    return toWav(audio.getChannelData(0), audio.sampleRate);
+  } finally { ctx.close(); }
+}
+
 document.querySelectorAll(".scene").forEach(box => {
   const i = Number(box.dataset.scene);
   const button = box.querySelector(".rec"), timer = box.querySelector(".timer");
   const player = box.querySelector("audio"), input = box.querySelector("input[type=file]");
 
-  input.addEventListener("change", () => {
-    if (!input.files[0]) return;
-    delete recorded[i]; player.hidden = true; timer.textContent = "";
+  const save = document.createElement("a");
+  save.textContent = "Muat turun rakaman saya"; save.hidden = true;
+  player.after(save);
+  const show = (blob, filename) => {
+    player.src = save.href = URL.createObjectURL(blob);
+    save.download = filename; player.hidden = save.hidden = false;
+  };
+
+  input.addEventListener("change", async () => {
+    const file = input.files[0];
+    if (!file) return;
+    if (active) { input.value = ""; timer.textContent = "Hentikan rakaman dahulu."; return; }
+    delete recorded[i]; player.hidden = save.hidden = true; timer.textContent = "";
+    if (/\.(wav|mp3)$/i.test(file.name)) { show(file, file.name); return; }
+    active = { button: null, stop() {} };
+    timer.textContent = "Menukar fail kepada WAV...";
+    try {
+      const wav = await convert(file);
+      recorded[i] = new File([wav], `scene${i + 1}.wav`, { type: "audio/wav" });
+      show(wav, `rakaman-senario-${i + 1}.wav`);
+      timer.textContent = "Fail sedia dihantar.";
+    } catch (e) {
+      input.value = "";
+      timer.textContent = "Fail ini tidak boleh dibaca. Gunakan WAV, MP3 atau M4A.";
+    } finally { active = null; }
   });
 
   button.addEventListener("click", async () => {
@@ -59,13 +89,10 @@ document.querySelectorAll(".scene").forEach(box => {
           timer.textContent = `Terlalu pendek (${clock(seconds)}). Minimum 2 minit.`;
           return;
         }
-        const ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 44100 });
-        const audio = await ctx.decodeAudioData(await new Blob(chunks).arrayBuffer());
-        ctx.close();
-        const wav = toWav(audio.getChannelData(0), audio.sampleRate);
+        const wav = await convert(new Blob(chunks));
         recorded[i] = new File([wav], `scene${i + 1}.wav`, { type: "audio/wav" });
         input.value = "";
-        player.src = URL.createObjectURL(wav); player.hidden = false;
+        show(wav, `rakaman-senario-${i + 1}.wav`);
         timer.textContent = "Rakaman siap " + clock(seconds);
       } catch (e) {
         timer.textContent = "Rakaman gagal diproses. Cuba lagi atau muat naik fail.";
