@@ -24,3 +24,7 @@ audio{display:block;width:100%;margin-top:10px}
 .timer{font-weight:600}
 .scene p{margin:6px 0;font-size:.93rem}
 [hidden]{display:none!important}
+details{margin-top:10px;border:1px solid #dde1e8;border-radius:8px;padding:8px 12px}
+summary{cursor:pointer;font-weight:600;color:#2348b8}
+.scene .cs{color:#123a9c}
+.scene .plg{color:#6b7280;font-style:italic}
