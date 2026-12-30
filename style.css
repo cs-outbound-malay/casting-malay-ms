@@ -40,3 +40,7 @@ input[type=radio]{width:auto;margin-top:5px}
 .mode-web .telefon,.mode-telefon .web{display:none}
 .mode-telefon .scene :is(p,details,.rec,.pause,.play,.editor,.hantar){display:none}
 .terima{text-align:center;padding:40px 20px;margin-top:40px}
+.takes>div{border:1px solid #dde1e8;border-radius:8px;padding:10px;margin-top:8px}
+.takes:not(:empty){margin-top:14px}
+.takes button{margin:8px 8px 0 0;padding:8px 12px}
+.sending .takes .guna{pointer-events:none;opacity:.5}

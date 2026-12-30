@@ -37,7 +37,9 @@ const locked = new Set();   // senario yang sedang atau sudah dimuat naik
 // Simpan rakaman bagi senario i (daripada mikrofon atau fail) dan hidupkan butang Main
 function setAudio(i, file, note, edited) {
   const box = boxes[i], player = box.querySelector("audio");
+  addTake(i, file, edited);
   recorded[i] = file;
+  renderTakes(i);
   player.src = URL.createObjectURL(file); player.hidden = false;
   box.querySelector(".play").disabled = false;
   box.querySelector(".timer").textContent = note;
@@ -62,7 +64,6 @@ boxes.forEach((box, i) => {
   button.addEventListener("click", async () => {
     if (active) { if (active.button === button) active.stop(); else timer.textContent = "Tunggu rakaman lain selesai."; return; }
     const append = appendTo === i; appendTo = null;
-    if (!append && recorded[i] && !confirm("Rakam semula akan memadam rakaman senario ini. Teruskan?")) return;
     active = { button, stop() {} };
     player.pause();
     let stream;
@@ -150,4 +151,70 @@ document.getElementById("semua").addEventListener("change", async e => {
   } catch (err) {
     note.textContent = "Ada fail yang tidak boleh dibaca. Gunakan WAV, MP3 atau M4A.";
   } finally { active = null; }
+});
+
+// Semua rakaman disimpan pada peranti talent (IndexedDB) sehingga mereka memadamnya
+const takes = boxes.map(() => []);
+boxes.forEach(box => { const el = document.createElement("div"); el.className = "takes"; box.append(el); });
+const takeDb = new Promise(done => {
+  try {
+    const r = indexedDB.open("casting-ms", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("takes", { keyPath: "id" });
+    r.onsuccess = () => done(r.result);
+    r.onerror = () => done(null);
+  } catch (e) { done(null); }
+});
+async function takeStore(fn) {
+  const db = await takeDb;
+  if (db) try { fn(db.transaction("takes", "readwrite").objectStore("takes")); } catch (e) {}
+}
+
+function addTake(i, file, edited) {
+  if (takes[i].some(t => t.file === file)) return;
+  let take = takes[i].find(t => t.file === recorded[i]);
+  // suntingan berulang mengemas kini versi suntingan; rakaman asal tidak disentuh
+  if (edited && take && take.edited) take.file = file;
+  else takes[i].push(take = { id: `${Date.now()}-${Math.random()}`, scene: i, time: Date.now(), edited: !!edited, file });
+  const { id, scene, time } = take;
+  takeStore(s => s.put({ id, scene, time, edited: take.edited, file }));
+}
+
+function renderTakes(i) {
+  const el = boxes[i].querySelector(".takes");
+  el.replaceChildren();
+  if (!takes[i].length) return;
+  const add = (parent, tag, text) => { const n = document.createElement(tag); if (text) n.textContent = text; parent.append(n); return n; };
+  add(el, "b", "Semua rakaman anda");
+  takes[i].forEach((t, n) => {
+    const row = add(el, "div");
+    const time = new Date(t.time).toLocaleString("ms-MY", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    add(row, "div", `Rakaman ${n + 1}${t.edited ? " (disunting)" : ""}, ${time}`);
+    const audio = add(row, "audio");
+    audio.controls = true;
+    audio.src = t.url = URL.createObjectURL(t.file);
+    if (t.file === recorded[i]) { add(row, "span", "✓ Rakaman yang dipilih"); return; }
+    const use = add(row, "button", "Guna dan hantar ini"), del = add(row, "button", "Padam");
+    use.type = del.type = "button";
+    use.className = "guna";
+    use.addEventListener("click", () => {
+      if (active || locked.has(i)) return;
+      tooShort[i] = false;
+      setAudio(i, t.file, "Rakaman ini dipilih.");
+    });
+    del.addEventListener("click", () => {
+      if (!confirm(`Padam Rakaman ${n + 1}?`)) return;
+      takes[i].splice(takes[i].indexOf(t), 1);
+      takeStore(s => s.delete(t.id));
+      renderTakes(i);
+    });
+  });
+}
+
+takeDb.then(db => {
+  if (!db) return;
+  const req = db.transaction("takes").objectStore("takes").getAll();
+  req.onsuccess = () => {
+    req.result.forEach(t => { if (!takes[t.scene].some(x => x.id === t.id)) takes[t.scene].push(t); });
+    takes.forEach((list, i) => { list.sort((a, b) => a.time - b.time); renderTakes(i); });
+  };
 });
