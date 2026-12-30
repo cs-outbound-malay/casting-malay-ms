@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin Casting Malay (MS)</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="wide">
+<h1>Pendaftar Casting Malay (MS)</h1>
+<form id="login" class="card">
+<label for="pw">Password admin</label><input id="pw" type="password" autocomplete="current-password" required>
+<button>Masuk</button>
+</form>
+<div id="msg" class="msg" role="status"></div>
+<section id="panel" class="card" hidden>
+<div class="grid">
+<input id="cari" placeholder="Cari nama, email, daerah..." aria-label="Cari">
+<select id="status" aria-label="Status"><option value="">Semua status</option><option>Lengkap</option><option>Belum lengkap</option></select>
+</div>
+<p id="jumlah" class="small"></p>
+<div class="scroll"><table>
+<thead><tr><th>Waktu</th><th>Pendaftar</th><th>Kontak</th><th>Bahasa &amp; aksen</th><th>NDA</th><th>Pengalaman</th><th>USD/PFH</th><th>Rekaman</th></tr></thead>
+<tbody id="rows"></tbody>
+</table></div>
+<button id="muat">Muat ulang</button>
+</section>
+</main>
+<script src="config.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

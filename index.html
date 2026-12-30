@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Uji Bakat Suara Sema (MS)</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<h1>Uji Bakat Suara (MS): Khidmat Pelanggan Panggilan Keluar TTS</h1>
+<p><b>Tarikh tutup: 7 Januari 2027, 11:59 pagi waktu Jakarta (12:59 tengah hari waktu Malaysia)</b><br><span id="countdown" class="small"></span></p>
+
+<section class="card">
+<h2>Tentang projek</h2>
+<ul>
+<li>Suara TTS untuk khidmat pelanggan panggilan keluar. Kegunaan komersial, seluruh dunia, tempoh tanpa had (beli putus).</li>
+<li>Jika terpilih: 1–2 jam audio siap, dirakam di studio berhampiran tempat tinggal anda. Rakaman semula tanpa had.</li>
+<li>Lelaki dan perempuan, tiada had umur, pemula dialu-alukan. Pengalaman pusat panggilan atau lakonan suara diutamakan.</li>
+</ul>
+<h2>Cara merakam</h2>
+<ul>
+<li>Empat senario, <b>2–5 minit setiap satu</b>, satu fail bagi setiap senario, dalam <b>Bahasa Melayu standard</b>. Istilah Inggeris tempatan boleh digunakan secara semula jadi.</li>
+<li>Rakam bahagian khidmat pelanggan sahaja. Berhenti seketika (atau minta rakan membaca) untuk bahagian pelanggan.</li>
+<li>Bercakap secara semula jadi, jangan baca perkataan demi perkataan. Tidak perlu memperkenalkan diri: terus mulakan skrip.</li>
+<li>Bagi topik kewangan, bersikap lembut dan profesional. Nyatakan masa, lokasi dan kos dengan jelas.</li>
+<li>Format WAV atau MP3. Telefon bimbit boleh digunakan. Bilik senyap, tanpa muzik, kesan suara atau pengurangan hingar yang berlebihan.</li>
+</ul>
+<p id="brief" hidden><a target="_blank" rel="noopener">Buka taklimat dan skrip penuh</a></p>
+</section>
+
+<form id="form" class="card">
+<h2>Maklumat anda</h2>
+<div class="grid">
+<div><label for="nama">Nama penuh</label><input id="nama" name="nama" required maxlength="100"></div>
+<div><label for="email">E-mel</label><input id="email" name="email" type="email" required maxlength="150"></div>
+<div><label for="whatsapp">WhatsApp (dengan kod negara)</label><input id="whatsapp" name="whatsapp" type="tel" required maxlength="30"></div>
+<div><label for="instagram">Instagram (tidak wajib)</label><input id="instagram" name="instagram" maxlength="60"></div>
+<div><label for="gender">Jantina</label><select id="gender" name="gender" required><option value="">Pilih</option><option value="Female">Perempuan</option><option value="Male">Lelaki</option></select></div>
+<div><label for="usia">Umur</label><input id="usia" name="usia" type="number" min="1" max="120" required></div>
+</div>
+<input type="hidden" name="bahasa" value="MS">
+<div class="grid">
+<div><label for="native">Bahasa ibunda</label><input id="native" name="native" required maxlength="100"></div>
+<div><label for="daerah">Daerah dibesarkan</label><input id="daerah" name="daerah" required maxlength="100"></div>
+</div>
+<label for="aksen">Loghat yang anda kuasai</label><input id="aksen" name="aksen" required maxlength="200">
+<label for="pengalaman">Pengalaman berkaitan (pusat panggilan, suara latar, panggilan keluar)</label>
+<textarea id="pengalaman" name="pengalaman" rows="4" required maxlength="2000"></textarea>
+<label for="rate">Kadar anda (USD bagi setiap jam audio siap)</label><input id="rate" name="rate" type="number" min="1" step="any" required>
+<p class="small">Termasuk pengangkutan dan makan. Kadar boleh dirunding.</p>
+
+<h2>Audio uji bakat</h2>
+<p class="small">Bagi setiap senario: rakam terus di sini <b>atau</b> muat naik fail WAV/MP3 (maksimum 30 MB). Rakaman 2–5 minit dan berhenti automatik pada minit ke-5. Dengar semula sebelum menghantar. Ganti maklumat dalam [kurungan] dengan maklumat anda sendiri.</p>
+<div class="scene" data-scene="0">
+<h3>1. Kutipan Kewangan</h3>
+<p><b>Situasi:</b> Peringatan mesra: bil berakhir 4821, 240 (mata wang tempatan) belum diterima. Pelanggan berkata pendapatannya berkurang dan tidak boleh bayar penuh.</p>
+<p><b>Aliran:</b> Nyatakan institusi dan tanya sama ada sesuai bercakap → sahkan identiti → ingatkan status bil → dengar kesukaran → semak semula maklumat → terangkan pilihan rundingan → sahkan cara hubungan susulan.</p>
+<p><b>Gaya:</b> Jelas dan terkawal, tanpa tekanan. Dengar dahulu sebelum menjawab. Perlahankan ketika menyebut jumlah dan nombor.</p>
+<button type="button" class="rec">● Rakam</button> <span class="timer" aria-live="polite"></span>
+<audio controls hidden></audio>
+<label for="f0">atau muat naik fail</label><input id="f0" type="file" accept=".wav,.mp3">
+</div>
+<div class="scene" data-scene="1">
+<h3>2. Pemasaran Pinjaman</h3>
+<p><b>Situasi:</b> Menghubungi pelanggan yang pernah bertanya tentang pinjaman. Mereka bimbang tentang jumlah, yuran, bayaran balik dan sama ada perlu memohon segera.</p>
+<p><b>Aliran:</b> Perkenalkan diri dan sebab menghubungi → tanya sama ada sesuai dan masih berminat → fahami keperluan → terangkan had semakan dan yuran → jawab keraguan → beri saluran rasmi → persetujui langkah seterusnya.</p>
+<p><b>Gaya:</b> Proaktif dan boleh dipercayai, beri pelanggan pilihan. Jangan janjikan kelulusan. Sebut angka dan yuran dengan jelas.</p>
+<button type="button" class="rec">● Rakam</button> <span class="timer" aria-live="polite"></span>
+<audio controls hidden></audio>
+<label for="f1">atau muat naik fail</label><input id="f1" type="file" accept=".wav,.mp3">
+</div>
+<div class="scene" data-scene="2">
+<h3>3. Logistik Kargo</h3>
+<p><b>Situasi:</b> Penghantaran pagi tadi gagal. Pelanggan kecewa kerana sudah lama menunggu. Sahkan alamat, masa dan cara penghantaran.</p>
+<p><b>Aliran:</b> Nyatakan syarikat dan tujuan → sahkan penerima dan pesanan → dengar sebab → tawarkan masa baharu → sahkan semula alamat dan masa → terangkan saluran maklum balas → jelaskan jika ada perubahan.</p>
+<p><b>Gaya:</b> Akui rasa kecewa dan minta maaf dahulu, kemudian beri penyelesaian. Ulang tarikh, masa, alamat dan nombor penjejakan.</p>
+<button type="button" class="rec">● Rakam</button> <span class="timer" aria-live="polite"></span>
+<audio controls hidden></audio>
+<label for="f2">atau muat naik fail</label><input id="f2" type="file" accept=".wav,.mp3">
+</div>
+<div class="scene" data-scene="3">
+<h3>4. E-dagang Runcit</h3>
+<p><b>Situasi:</b> Susulan pesanan yang telah dihantar. Satu barang rosak dan pelanggan mahu tukar atau bayaran balik.</p>
+<p><b>Aliran:</b> Perkenalkan diri dan tujuan → sahkan pesanan dan penerimaan → dengar masalah → sahkan fakta dan permintaan → terangkan proses tukar/bayaran balik → sahkan bahan dan had yuran → persetujui saluran maklum balas.</p>
+<p><b>Gaya:</b> Mesra dan teratur. Selepas minta maaf, beri tindakan yang khusus. Ikut polisi sebenar.</p>
+<button type="button" class="rec">● Rakam</button> <span class="timer" aria-live="polite"></span>
+<audio controls hidden></audio>
+<label for="f3">atau muat naik fail</label><input id="f3" type="file" accept=".wav,.mp3">
+</div>
+
+<h2>Perjanjian Kerahsiaan (NDA)</h2>
+<p><a id="nda" target="_blank" rel="noopener">Buka dan baca NDA</a></p>
+<label class="check"><input type="checkbox" name="setuju_nda" id="setuju_nda" required disabled><span>Saya telah membaca dan bersetuju dengan NDA.</span></label>
+<p id="ndaHint" class="small">Buka pautan NDA dahulu untuk menanda kotak ini.</p>
+
+<input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+<label class="check"><input type="checkbox" name="setuju" required><span>Saya bersetuju Sema menyimpan data dan rakaman saya untuk menilai uji bakat ini, dan saya memahami syarat penggunaan di atas.</span></label>
+<button id="kirim">Hantar uji bakat</button>
+<div id="msg" class="msg" role="status"></div>
+</form>
+</main>
+<script src="config.js"></script>
+<script src="recorder.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
