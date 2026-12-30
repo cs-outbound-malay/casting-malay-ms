@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Uji Bakat Suara Sema (MS)</title>
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
 <main>
@@ -48,7 +48,6 @@
 <label for="pengalaman">Pengalaman berkaitan (pusat panggilan, suara latar, panggilan keluar)</label>
 <textarea id="pengalaman" name="pengalaman" rows="4" required maxlength="2000"></textarea>
 <label for="rate">Kadar anda (USD bagi setiap jam audio siap)</label><input id="rate" name="rate" type="number" min="1" step="any" required>
-<p class="small">Termasuk pengangkutan dan makan. Kadar boleh dirunding.</p>
 
 <h2>Cara rakaman</h2>
 <label class="pilih"><input type="radio" name="cara" value="web" required><span><b>Rakam terus di laman web</b><br><span class="small">Skrip dan butang rakam dipaparkan di bawah.</span></span></label>
@@ -112,9 +111,11 @@
 <audio controls hidden></audio>
 </div>
 
+<div id="msg" class="msg" role="status"></div>
+<progress id="total" max="4" value="0" aria-label="Senario yang sudah dimuat naik" hidden></progress>
 <button id="kirim">Hantar semua yang belum dihantar</button>
 </div>
-<div id="msg" class="msg" role="status"></div>
+
 </form>
 </main>
 <main id="terima" hidden>
@@ -129,6 +130,6 @@
 <script src="scripts.js?v=3"></script>
 <script src="recorder.js?v=10"></script>
 <script src="editor.js?v=8"></script>
-<script src="app.js?v=13"></script>
+<script src="app.js?v=14"></script>
 </body>
 </html>

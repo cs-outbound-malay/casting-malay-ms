@@ -32,9 +32,11 @@ const parts = boxes.map((box, i) => {
   send.type = "button"; send.className = "hantar"; send.textContent = `⬆ Hantar senario ${i + 1}`;
   const status = document.createElement("div");
   status.className = "msg"; status.setAttribute("role", "status");
-  box.append(send, status);
+  const bar = document.createElement("progress");
+  bar.max = 100; bar.hidden = true;
+  box.append(status, bar, send);
   send.addEventListener("click", () => sendScene(i));
-  return { box, send, status };
+  return { box, send, status, bar };
 });
 
 function lock(i, on) {
@@ -53,8 +55,9 @@ function save() {
   try { localStorage.setItem(KEY, JSON.stringify({ ...session, done: [...done] })); } catch (e) {}
 }
 
+let speed = 150000;   // bait sesaat, dikemas kini selepas setiap muat naik
 function markDone(i) {
-  done.add(i); lock(i, false);
+  done.add(i); $("total").value = done.size; $("total").hidden = false; lock(i, false);
   parts[i].status.textContent = "✓ Sudah dimuat naik. Boleh diganti sebelum tarikh tutup.";
   if (done.size === 4) {
     button.disabled = true; $("semua").disabled = true;
@@ -94,26 +97,39 @@ async function sendScene(i) {
 
   busy.add(i); lock(i, true);
   status.textContent = "Memuat naik... anda boleh teruskan ke senario lain. Jangan tutup halaman ini.";
+  const { bar } = parts[i], start = Date.now(), bytes = file.size * 4 / 3;
+  const show = () => {
+    const pct = Math.min(95, Math.round((Date.now() - start) / 10 / (bytes / speed + 5)));
+    bar.value = pct;
+    status.textContent = pct < 95 ? `Memuat naik... kira-kira ${pct}%. Jangan tutup halaman ini.`
+      : "Hampir siap, sila tunggu. Jangan tutup halaman ini.";
+  };
+  bar.hidden = false; show();
+  const timer = setInterval(show, 500);
+  $("total").value = done.size; $("total").hidden = false;
   try {
     await register();
     await api({ action: "upload", id: session.id, token: session.token, scene: i,
                 ext: file.name.split(".").pop().toLowerCase(), data: await toBase64(file) });
+    clearInterval(timer);
+    speed = bytes / Math.max(1, (Date.now() - start) / 1000);
     markDone(i); save();
   } catch (err) {
+    clearInterval(timer);
     lock(i, false);
     status.textContent = `Gagal: ${err.message}. Tekan butang Hantar untuk cuba lagi.`;
     if (err.message === "Penyertaan tidak dijumpai") {   // data di spreadsheet sudah dihapus
       try { localStorage.removeItem(KEY); } catch (e) {}
       status.textContent = "Penyertaan lama tidak dijumpai. Sila muat semula halaman.";
     }
-  } finally { busy.delete(i); }
+  } finally { clearInterval(timer); bar.hidden = true; busy.delete(i); }
 }
 
 // barisan hantar: satu fail pada satu masa supaya tidak membebankan internet
 const queued = new Set();
 let queue = Promise.resolve();
 function autoSend(i) {
-  done.delete(i);
+  done.delete(i); $("total").value = done.size;
   button.disabled = $("semua").disabled = false;
   if (queued.has(i)) return;
   queued.add(i);
