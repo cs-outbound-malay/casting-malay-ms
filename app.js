@@ -58,7 +58,11 @@ function markDone(i) {
   parts[i].status.textContent = "✓ Sudah dimuat naik";
   if (done.size === 4) {
     button.disabled = true; $("semua").disabled = true;
-    msg.textContent = `✓ Penyertaan lengkap diterima. ID rujukan anda: ${session.id}`;
+    $("rujukan").textContent = session.id;
+    document.querySelector("main").hidden = true;
+    $("terima").hidden = false;
+    scrollTo(0, 0);
+    $("terima").querySelector("h1").focus({ preventScroll: true });
   } else {
     msg.textContent = `${done.size} daripada 4 senario sudah dimuat naik. ID rujukan: ${session.id}`;
   }

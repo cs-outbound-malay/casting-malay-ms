@@ -39,3 +39,4 @@ label.pilih:has(:checked){border-color:#2348b8;background:#eef2fd}
 input[type=radio]{width:auto;margin-top:5px}
 .mode-web .telefon,.mode-telefon .web{display:none}
 .mode-telefon .scene :is(p,details,.rec,.pause,.play,.editor,.hantar){display:none}
+.terima{text-align:center;padding:40px 20px;margin-top:40px}
