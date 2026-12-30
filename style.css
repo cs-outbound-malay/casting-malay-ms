@@ -46,3 +46,13 @@ input[type=radio]{width:auto;margin-top:5px}
 .sending .takes .guna{pointer-events:none;opacity:.5}
 progress{display:block;width:100%;height:14px;margin-top:8px;accent-color:#2348b8}
 .mode-telefon .scene{display:none}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tabs button{margin:0;padding:10px;font-size:.85rem;background:#eef2fd;color:#2348b8}
+.tabs button.on{background:#2348b8;color:#fff}
+.turn{border:1px solid #dde1e8;border-radius:12px;padding:14px;margin-top:14px}
+.cue{color:#6b7280;font-style:italic}
+.say{font-size:1.15rem;line-height:1.7;color:#123a9c}
+button.big{width:100%;padding:15px}
+.nav{display:flex;justify-content:space-between;gap:8px}
+button.link{background:none;color:#5b6575;padding:0;font-weight:400;text-decoration:underline}
+.thanks{background:#e8f6ec;border:1px solid #9fd0ad;border-radius:10px;padding:14px;margin-bottom:12px}
