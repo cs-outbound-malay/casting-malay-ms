@@ -1,4 +1,4 @@
-const DEADLINE = new Date("2027-01-07T11:59:00+07:00");
+const DEADLINE = new Date("2027-01-06T23:59:00+08:00");
 const MAX = 30 * 1024 * 1024;
 const KEY = "casting-ms-sesi";   // disimpan supaya tidak terdaftar/terunggah dua kali
 const $ = id => document.getElementById(id);
@@ -58,13 +58,12 @@ function markDone(i) {
   parts[i].status.textContent = "✓ Sudah dimuat naik";
   if (done.size === 4) {
     button.disabled = true; $("semua").disabled = true;
-    $("rujukan").textContent = session.id;
     document.querySelector("main").hidden = true;
     $("terima").hidden = false;
     scrollTo(0, 0);
     $("terima").querySelector("h1").focus({ preventScroll: true });
   } else {
-    msg.textContent = `${done.size} daripada 4 senario sudah dimuat naik. ID rujukan: ${session.id}`;
+    msg.textContent = `${done.size} daripada 4 senario sudah dimuat naik.`;
   }
 }
 
@@ -126,7 +125,7 @@ try {
     session = { id: saved.id, token: saved.token };
     lockDetails();
     saved.done.forEach(markDone);
-    if (!saved.done.length) msg.textContent = `Maklumat anda sudah disimpan. ID rujukan: ${session.id}`;
+    if (!saved.done.length) msg.textContent = `Maklumat anda sudah disimpan.`;
   }
 } catch (e) {}
 
