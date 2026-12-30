@@ -138,6 +138,13 @@ boxes.forEach((box, i) => {
   if (files.length > 4) { note.textContent = "Pilih maksimum 4 fail."; return; }
   // 4 fail: ikut susunan nama. Kurang daripada 4: isi senario yang masih kosong.
   const slots = [0, 1, 2, 3].filter(i => !locked.has(i) && (files.length === 4 || (!done.has(i) && (!recorded[i] || tooShort[i]))));
+  // kenal pasti senario daripada nama fail (nama skrip atau nombor di depan)
+  const sceneOf = n => {
+    const k = [/kutipan/i, /pinjaman/i, /logistik/i, /runcit|dagang/i].findIndex(re => re.test(n));
+    return k >= 0 ? k : /^[1-4](?!\d)/.test(n) ? Number(n[0]) - 1 : -1;
+  };
+  const named = files.map(f => sceneOf(f.name));
+  if (named.every(i => i >= 0 && !locked.has(i)) && new Set(named).size === named.length) slots.splice(0, slots.length, ...named);
   if (files.length > slots.length) { note.textContent = "Untuk menggantikan rakaman, pilih keempat-empat fail sekali gus."; return; }
   active = { button: null, stop() {} };
   note.textContent = "Memproses fail...";
