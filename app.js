@@ -127,7 +127,12 @@ const toBase64 = blob => new Promise((ok, fail) => {
   r.readAsDataURL(blob);
 });
 const save = () => { if (session) try { localStorage.setItem(KEY, JSON.stringify({ ...session, done: [...done] })); } catch (e) {} };
-const lockDetails = on => form.querySelectorAll("input:not([type=hidden]),select,textarea").forEach(el => el.disabled = on);
+const formInfo = () => Object.fromEntries(new FormData(form));
+// e-mel lain daripada yang sudah dihantar = pendaftar lain; e-mel sama atau kosong = orang yang sama (tiada duplikat)
+function checkPerson() {
+  const email = $("email").value.trim().toLowerCase();
+  if (session && email && email !== (session.info?.email || "").trim().toLowerCase()) { session = null; done.clear(); render(); }
+}
 
 const complete = s => count(s) === TURNS[s].length;
 const scenes = [0, 1, 2, 3];
@@ -143,9 +148,9 @@ async function sendScenes(list) {
       msg.textContent = `Memuat naik senario ${s + 1} (${n + 1} daripada ${list.length}). Jangan tutup halaman ini.`;
       const data = await toBase64(await merge(s));
       if (!session) {
-        const info = { ...Object.fromEntries(new FormData(form)), nda_url: CONFIG.NDA_URL };
+        const info = { ...formInfo(), nda_url: CONFIG.NDA_URL };
         const out = await api({ action: "daftar", data: info });
-        session = { id: out.id, token: out.token }; lockDetails(true); save();
+        session = { id: out.id, token: out.token, info: formInfo() }; save();
       }
       await api({ action: "upload", id: session.id, token: session.token, scene: s, ext: "wav", data });
       done.add(s); save();
@@ -156,7 +161,7 @@ async function sendScenes(list) {
   } catch (err) {
     msg.textContent = `Gagal: ${err.message}. Cuba tekan butang hantar sekali lagi.`;
     if (err.message === "Penyertaan tidak dijumpai") {
-      session = null; done.clear(); lockDetails(false);
+      session = null; done.clear();
       try { localStorage.removeItem(KEY); } catch (e) {}
     }
   } finally { bar.hidden = true; working = false; render(); }
@@ -165,6 +170,7 @@ async function sendScenes(list) {
 
 $("send").addEventListener("click", async () => {
   const s = scene;
+  checkPerson();
   if (!complete(s) || !await sendScenes([s])) return;
   const next = scenes.find(i => !done.has(i));
   if (next !== undefined) { scene = next; turn = 0; render(); }
@@ -177,6 +183,7 @@ function showThanks(on) {
 }
 
 $("semua").addEventListener("click", async () => {
+  checkPerson();
   const ready = scenes.filter(s => complete(s) && !done.has(s));
   const total = done.size + ready.length;
   if (total < 4 && !confirm(`Baru ${total} daripada 4 senario yang lengkap. Hantar sekarang? Senario yang belum lengkap tidak akan dihantar.`)) return;
@@ -198,7 +205,16 @@ if (CONFIG.NDA_URL) $("nda").href = CONFIG.NDA_URL;
 
 try {
   const saved = JSON.parse(localStorage.getItem(KEY));
-  if (saved) { session = { id: saved.id, token: saved.token }; done = new Set(saved.done); lockDetails(true); }
+  if (saved) {
+    session = { id: saved.id, token: saved.token, info: saved.info };
+    done = new Set(saved.done);
+    // isi semula biodata yang pernah dihantar
+    Object.entries(saved.info || {}).forEach(([name, value]) => {
+      const el = form.elements[name];
+      if (!el) return;
+      if (el.type === "checkbox") el.checked = true; else el.value = value;
+    });
+  }
 } catch (e) {}
 
 db.then(d => {
