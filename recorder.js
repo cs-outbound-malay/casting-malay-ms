@@ -19,24 +19,29 @@ function toWav(samples, rate) {
 
 const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
-async function convert(blob) {
+async function decode(blob) {
   const ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 44100 });
   try {
     const audio = await ctx.decodeAudioData(await blob.arrayBuffer());
-    return toWav(audio.getChannelData(0), audio.sampleRate);
+    return audio.getChannelData(0).slice();
   } finally { ctx.close(); }
 }
 
+const convert = async blob => toWav(await decode(blob), 44100);
+let appendTo = null;   // senario yang sedang disambung
+
 const boxes = [...document.querySelectorAll(".scene")];
 const tooShort = [];
+const locked = new Set();   // senario yang sedang atau sudah dimuat naik
 
 // Simpan rakaman bagi senario i (daripada mikrofon atau fail) dan hidupkan butang Main
-function setAudio(i, file, note) {
+function setAudio(i, file, note, edited) {
   const box = boxes[i], player = box.querySelector("audio");
   recorded[i] = file;
   player.src = URL.createObjectURL(file); player.hidden = false;
   box.querySelector(".play").disabled = false;
   box.querySelector(".timer").textContent = note;
+  if (!edited) edits[i].load(file);
 }
 
 boxes.forEach((box, i) => {
@@ -54,6 +59,8 @@ boxes.forEach((box, i) => {
 
   button.addEventListener("click", async () => {
     if (active) { if (active.button === button) active.stop(); else timer.textContent = "Tunggu rakaman lain selesai."; return; }
+    const append = appendTo === i; appendTo = null;
+    if (!append && recorded[i] && !confirm("Rakam semula akan memadam rakaman senario ini. Teruskan?")) return;
     active = { button, stop() {} };
     player.pause();
     let stream;
@@ -72,7 +79,7 @@ boxes.forEach((box, i) => {
       if (rec.state !== "recording") return;
       const s = elapsed();
       timer.textContent = "Merakam " + clock(s);
-      if (s >= MAX_SECONDS) active.stop();
+      if (s + (append ? edits[i].samples.length / 44100 : 0) >= MAX_SECONDS) active.stop();
     }, 250);
     let total = 0;
     active.stop = () => { if (rec.state !== "inactive") { total = elapsed(); rec.stop(); } };
@@ -89,12 +96,20 @@ boxes.forEach((box, i) => {
     rec.ondataavailable = e => chunks.push(e.data);
     rec.onstop = async () => {
       clearInterval(tick);
+      if (edits[i].samples) edits[i].el.hidden = false;
       stream.getTracks().forEach(t => t.stop());
       const seconds = total;
       pause.hidden = true;
       button.textContent = "● Rakam semula";
       timer.textContent = "Memproses...";
       try {
+        if (append) {
+          const extra = await decode(new Blob(chunks)), old = edits[i].samples;
+          const joined = new Float32Array(old.length + extra.length);
+          joined.set(old); joined.set(extra, old.length);
+          edits[i].remember(); edits[i].apply(joined, "Disambung.");
+          return;
+        }
         const wav = await convert(new Blob(chunks));
         tooShort[i] = seconds < minSeconds();
         setAudio(i, new File([wav], `scene${i + 1}.wav`, { type: "audio/wav" }),
@@ -104,6 +119,7 @@ boxes.forEach((box, i) => {
       } finally { active = null; }
     };
     button.textContent = "■ Berhenti";
+    player.pause(); edits[i].el.hidden = true;
     rec.start(1000);
     pause.textContent = "⏸ Rehat"; pause.hidden = false;
   });
@@ -116,7 +132,7 @@ document.getElementById("semua").addEventListener("change", async e => {
   if (active) { note.textContent = "Hentikan rakaman dahulu."; return; }
   if (files.length > 4) { note.textContent = "Pilih maksimum 4 fail."; return; }
   // 4 fail: ikut susunan nama. Kurang daripada 4: isi senario yang masih kosong.
-  const slots = [0, 1, 2, 3].filter(i => files.length === 4 || !recorded[i] || tooShort[i]);
+  const slots = [0, 1, 2, 3].filter(i => !locked.has(i) && (files.length === 4 || !recorded[i] || tooShort[i]));
   if (files.length > slots.length) { note.textContent = "Untuk menggantikan rakaman, pilih keempat-empat fail sekali gus."; return; }
   active = { button: null, stop() {} };
   note.textContent = "Memproses fail...";

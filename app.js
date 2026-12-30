@@ -1,28 +1,15 @@
 const DEADLINE = new Date("2027-01-07T11:59:00+07:00");
 const MAX = 30 * 1024 * 1024;
+const KEY = "casting-ms-sesi";   // disimpan supaya tidak terdaftar/terunggah dua kali
 const $ = id => document.getElementById(id);
 const form = $("form"), msg = $("msg"), button = $("kirim");
-let session = null;          // disimpan supaya upload gagal bisa diulang
-const done = new Set();
+let session = null, registering = null;
+const done = new Set(), busy = new Set();
 
 if (CONFIG.BRIEF_URL) {
   $("brief").hidden = false;
   $("brief").querySelector("a").href = CONFIG.BRIEF_URL;
 }
-
-if (CONFIG.NDA_URL) {
-  $("nda").href = CONFIG.NDA_URL;
-} else {
-  msg.textContent = "Pautan NDA belum tersedia, jadi borang belum boleh dihantar.";
-  button.disabled = true;
-}
-
-function tick() {
-  const ms = DEADLINE - Date.now();
-  if (ms <= 0) { button.disabled = true; $("countdown").textContent = "Penyertaan telah ditutup."; return; }
-  $("countdown").textContent = `Tinggal ${Math.floor(ms / 864e5)} hari ${Math.floor(ms / 36e5) % 24} jam`;
-}
-tick(); setInterval(tick, 60000);
 
 async function api(body) {
   // text/plain menghindari CORS preflight, yang tidak didukung Apps Script
@@ -39,52 +26,115 @@ const toBase64 = file => new Promise((resolve, reject) => {
   r.readAsDataURL(file);
 });
 
-// sekali sahaja bagi setiap pelayar
-const SENT = "casting-ms-dihantar";
-try {
-  const id = localStorage.getItem(SENT);
-  if (id) {
+// tombol dan status untuk setiap senario
+const parts = boxes.map((box, i) => {
+  const send = document.createElement("button");
+  send.type = "button"; send.className = "hantar"; send.textContent = `⬆ Hantar senario ${i + 1}`;
+  const status = document.createElement("div");
+  status.className = "msg"; status.setAttribute("role", "status");
+  box.append(send, status);
+  send.addEventListener("click", () => sendScene(i));
+  return { box, send, status };
+});
+
+function lock(i, on) {
+  const { box, send } = parts[i];
+  box.classList.toggle("sending", on);
+  box.querySelector(".rec").disabled = on;
+  send.disabled = on;
+  on ? locked.add(i) : locked.delete(i);
+}
+
+function lockDetails() {
+  form.querySelectorAll("input:not([type=file]),select,textarea").forEach(el => el.disabled = true);
+}
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify({ ...session, done: [...done] })); } catch (e) {}
+}
+
+function markDone(i) {
+  done.add(i); lock(i, true);
+  parts[i].status.textContent = "✓ Sudah dimuat naik";
+  if (done.size === 4) {
     button.disabled = true; $("semua").disabled = true;
-    document.querySelectorAll(".rec").forEach(b => b.disabled = true);
-    msg.textContent = `✓ Anda sudah menghantar penyertaan. ID rujukan: ${id}`;
+    msg.textContent = `✓ Penyertaan lengkap diterima. ID rujukan anda: ${session.id}`;
+  } else {
+    msg.textContent = `${done.size} daripada 4 senario sudah dimuat naik. ID rujukan: ${session.id}`;
+  }
+}
+
+// data diri disimpan sekali sahaja, walaupun beberapa senario dihantar serentak
+function register() {
+  if (session) return Promise.resolve();
+  if (!form.reportValidity()) return Promise.reject(new Error("Lengkapkan maklumat anda dan tandakan persetujuan dahulu"));
+  if (!registering) {
+    const data = { ...Object.fromEntries(new FormData(form)), nda_url: CONFIG.NDA_URL };
+    registering = api({ action: "daftar", data })
+      .then(out => { session = { id: out.id, token: out.token }; lockDetails(); save(); })
+      .finally(() => registering = null);
+  }
+  return registering;
+}
+
+async function sendScene(i) {
+  const { status } = parts[i];
+  if (done.has(i) || busy.has(i)) return;
+  const file = recorded[i];
+  if (active && active.button === parts[i].box.querySelector(".rec")) { status.textContent = "Hentikan rakaman dahulu."; return; }
+  if (!file) { status.textContent = "Belum ada rakaman."; return; }
+  if (tooShort[i]) { status.textContent = "Rakaman belum memenuhi tempoh 1–5 minit."; return; }
+  if (file.size > MAX) { status.textContent = "Fail melebihi 30 MB."; return; }
+  if (!CONFIG.API_URL) { status.textContent = "Borang belum disambungkan (API_URL kosong)."; return; }
+  if (!CONFIG.NDA_URL) { status.textContent = "Pautan NDA belum tersedia."; return; }
+
+  busy.add(i); lock(i, true);
+  status.textContent = "Memuat naik... anda boleh teruskan ke senario lain. Jangan tutup halaman ini.";
+  try {
+    await register();
+    await api({ action: "upload", id: session.id, token: session.token, scene: i,
+                ext: file.name.split(".").pop().toLowerCase(), data: await toBase64(file) });
+    markDone(i); save();
+  } catch (err) {
+    lock(i, false);
+    status.textContent = `Gagal: ${err.message}. Tekan butang Hantar untuk cuba lagi.`;
+    if (err.message === "Penyertaan tidak dijumpai") {   // data di spreadsheet sudah dihapus
+      try { localStorage.removeItem(KEY); } catch (e) {}
+      status.textContent = "Penyertaan lama tidak dijumpai. Sila muat semula halaman.";
+    }
+  } finally { busy.delete(i); }
+}
+
+// butang bawah: hantar semua yang belum, satu demi satu
+form.addEventListener("submit", async e => {
+  e.preventDefault();
+  const rest = [0, 1, 2, 3].filter(i => !done.has(i) && !busy.has(i));
+  const missing = rest.find(i => !recorded[i] || tooShort[i]);
+  if (missing !== undefined) { msg.textContent = `Senario ${missing + 1} belum ada rakaman 1–5 minit.`; return; }
+  for (const i of rest) await sendScene(i);
+});
+
+window.addEventListener("beforeunload", e => { if (busy.size) e.preventDefault(); });
+
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY));
+  if (saved) {
+    session = { id: saved.id, token: saved.token };
+    lockDetails();
+    saved.done.forEach(markDone);
+    if (!saved.done.length) msg.textContent = `Maklumat anda sudah disimpan. ID rujukan: ${session.id}`;
   }
 } catch (e) {}
 
-form.addEventListener("submit", async e => {
-  e.preventDefault();
-  if (!session && !$("setuju_nda").checked) { msg.textContent = "Sila baca dan setujui NDA dahulu."; return; }
-  if (isRecording()) { msg.textContent = "Hentikan rakaman dahulu."; return; }
-  const files = [0, 1, 2, 3].map(i => recorded[i]);
-  const pendek = tooShort.findIndex(Boolean);
-  if (pendek >= 0) { msg.textContent = `Rakaman senario ${pendek + 1} terlalu pendek.`; return; }
-  const missing = files.findIndex(f => !f);
-  if (missing >= 0) { msg.textContent = `Senario ${missing + 1} belum ada rakaman atau fail.`; return; }
-  const bad = files.find(f => f.size > MAX || !/\.(wav|mp3)$/i.test(f.name));
-  if (bad) { msg.textContent = `"${bad.name}" mestilah WAV atau MP3 dan tidak melebihi 30 MB.`; return; }
-  if (!CONFIG.API_URL) { msg.textContent = "Borang belum disambungkan (API_URL kosong)."; return; }
+if (!CONFIG.NDA_URL) msg.textContent = "Pautan NDA belum tersedia, jadi borang belum boleh dihantar.";
+else $("nda").href = CONFIG.NDA_URL;
 
-  button.disabled = true;
-  try {
-    if (!session) {
-      msg.textContent = "Menyimpan maklumat anda...";
-      session = await api({ action: "daftar", data: { ...Object.fromEntries(new FormData(form)), nda_url: CONFIG.NDA_URL } });
-      // kunci data diri setelah tersimpan
-      form.querySelectorAll("input:not([type=file]),select,textarea").forEach(el => el.disabled = true);
-    }
-    for (let i = 0; i < 4; i++) {
-      if (done.has(i)) continue;
-      msg.textContent = `Memuat naik fail ${i + 1} daripada 4. Jangan tutup halaman ini.`;
-      await api({ action: "upload", id: session.id, token: session.token, scene: i,
-                  ext: files[i].name.split(".").pop().toLowerCase(), data: await toBase64(files[i]) });
-      done.add(i);
-      document.querySelector(`[data-scene="${i}"] .rec`).disabled = true;
-      document.querySelector(`[data-scene="${i}"] .timer`).textContent = "✓ Sudah dimuat naik";
-    }
-    msg.textContent = `✓ Penyertaan diterima. ID rujukan anda: ${session.id}`;
-    $("semua").disabled = true;
-    try { localStorage.setItem(SENT, session.id); } catch (e) {}
-  } catch (err) {
-    msg.textContent = `Gagal: ${err.message}. Tekan butang sekali lagi untuk mencuba semula.`;
-    button.disabled = false;
+function tick() {
+  const ms = DEADLINE - Date.now();
+  if (ms <= 0) {
+    button.disabled = true; parts.forEach(p => p.send.disabled = true);
+    $("countdown").textContent = "Penyertaan telah ditutup."; return;
   }
-});
+  $("countdown").textContent = `Tinggal ${Math.floor(ms / 864e5)} hari ${Math.floor(ms / 36e5) % 24} jam`;
+}
+tick(); setInterval(tick, 60000);
