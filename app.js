@@ -1,6 +1,7 @@
 const DEADLINE = new Date("2027-01-06T23:59:00+08:00");
 const KEY = "casting-ms-sesi";
 const NAMES = ["Kutipan Kewangan", "Pemasaran Pinjaman", "Logistik Kargo", "E-dagang Runcit"];
+const JEDA = 0.6;   // saat jeda antara bahagian dalam fail gabungan
 const $ = id => document.getElementById(id);
 const form = $("form"), msg = $("msg");
 
@@ -49,7 +50,7 @@ function render(note) {
   $("prev").disabled = recording || turn === 0;
   $("next").disabled = recording || turn === total - 1;
   $("send").textContent = `⬆ ${done.has(scene) ? "Hantar semula" : "Hantar"} senario ${scene + 1} (${count(scene)}/${total} bahagian)`;
-  $("send").disabled = recording || working || !count(scene) || Date.now() > DEADLINE;
+  $("send").disabled = recording || working || count(scene) < total || Date.now() > DEADLINE;
   $("thanks").hidden = done.size < 4;
   $("state").textContent = note ?? (recording ? "Sedang merakam..." : clip ? "✓ Bahagian ini sudah dirakam." : "");
 }
@@ -92,11 +93,11 @@ async function merge(s) {
     try {
       for (const b of blobs) parts.push((await ctx.decodeAudioData(await b.arrayBuffer())).getChannelData(0).slice());
     } finally { ctx.close(); }
-    const size = parts.reduce((n, p) => n + p.length + rate * 0.6, 0) * 2;
+    const size = parts.reduce((n, p) => n + p.length + rate * JEDA, 0) * 2;
     if (size < 29 * 1024 * 1024 || rate === 22050) break;
     rate = 22050;   // terlalu besar: kecilkan fail
   }
-  const length = parts.reduce((n, p) => n + p.length + Math.round(rate * 0.6), 0);
+  const length = parts.reduce((n, p) => n + p.length + Math.round(rate * JEDA), 0);
   const view = new DataView(new ArrayBuffer(44 + length * 2));
   const text = (at, x) => [...x].forEach((c, i) => view.setUint8(at + i, c.charCodeAt(0)));
   text(0, "RIFF"); view.setUint32(4, 36 + length * 2, true); text(8, "WAVEfmt ");
@@ -107,7 +108,7 @@ async function merge(s) {
   let at = 44;
   parts.forEach(p => {
     p.forEach(v => { view.setInt16(at, Math.max(-1, Math.min(1, v)) * 32767, true); at += 2; });
-    at += Math.round(rate * 0.6) * 2;   // jeda pendek antara bahagian
+    at += Math.round(rate * JEDA) * 2;   // jeda pendek antara bahagian
   });
   return new Blob([view], { type: "audio/wav" });
 }
@@ -128,7 +129,7 @@ const lockDetails = on => form.querySelectorAll("input:not([type=hidden]),select
 
 $("send").addEventListener("click", async () => {
   const s = scene, total = TURNS[s].length;
-  if (count(s) < total && !confirm(`Anda baru rakam ${count(s)} daripada ${total} bahagian. Hantar juga?`)) return;
+  if (count(s) < total) return;   // satu naskah = satu fail lengkap
   if (!session && !form.reportValidity()) { msg.textContent = "Lengkapkan maklumat anda dan tandakan persetujuan dahulu."; return; }
   working = true; render();
   let pct = 0;
