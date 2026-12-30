@@ -28,3 +28,6 @@ details{margin-top:10px;border:1px solid #dde1e8;border-radius:8px;padding:8px 1
 summary{cursor:pointer;font-weight:600;color:#2348b8}
 .scene .cs{color:#123a9c}
 .scene .plg{color:#6b7280;font-style:italic}
+.btn{display:inline-block;padding:10px 16px;border-radius:8px;background:#2348b8;color:#fff;font-weight:600;text-decoration:none}
+.upload{border:2px dashed #c5ccd8;border-radius:10px;padding:14px;margin:8px 0 18px}
+.scene .timer{margin-top:8px}

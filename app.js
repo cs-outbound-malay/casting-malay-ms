@@ -42,11 +42,24 @@ const toBase64 = file => new Promise((resolve, reject) => {
   r.readAsDataURL(file);
 });
 
+// sekali sahaja bagi setiap pelayar
+const SENT = "casting-ms-dihantar";
+try {
+  const id = localStorage.getItem(SENT);
+  if (id) {
+    button.disabled = true; $("semua").disabled = true;
+    document.querySelectorAll(".rec").forEach(b => b.disabled = true);
+    msg.textContent = `✓ Anda sudah menghantar penyertaan. ID rujukan: ${id}`;
+  }
+} catch (e) {}
+
 form.addEventListener("submit", async e => {
   e.preventDefault();
   if (!session && !$("setuju_nda").checked) { msg.textContent = "Sila baca dan setujui NDA dahulu."; return; }
   if (isRecording()) { msg.textContent = "Hentikan rakaman dahulu."; return; }
-  const files = [0, 1, 2, 3].map(i => recorded[i] || $("f" + i).files[0]);
+  const files = [0, 1, 2, 3].map(i => recorded[i]);
+  const pendek = tooShort.findIndex(Boolean);
+  if (pendek >= 0) { msg.textContent = `Rakaman senario ${pendek + 1} terlalu pendek.`; return; }
   const missing = files.findIndex(f => !f);
   if (missing >= 0) { msg.textContent = `Senario ${missing + 1} belum ada rakaman atau fail.`; return; }
   const bad = files.find(f => f.size > MAX || !/\.(wav|mp3)$/i.test(f.name));
@@ -68,9 +81,11 @@ form.addEventListener("submit", async e => {
                   ext: files[i].name.split(".").pop().toLowerCase(), data: await toBase64(files[i]) });
       done.add(i);
       document.querySelector(`[data-scene="${i}"] .rec`).disabled = true;
-      $("f" + i).disabled = true;
+      document.querySelector(`[data-scene="${i}"] .timer`).textContent = "✓ Sudah dimuat naik";
     }
-    msg.textContent = `Penyertaan diterima. ID rujukan anda: ${session.id}`;
+    msg.textContent = `✓ Penyertaan diterima. ID rujukan anda: ${session.id}`;
+    $("semua").disabled = true;
+    try { localStorage.setItem(SENT, session.id); } catch (e) {}
   } catch (err) {
     msg.textContent = `Gagal: ${err.message}. Tekan butang sekali lagi untuk mencuba semula.`;
     button.disabled = false;

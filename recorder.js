@@ -26,41 +26,30 @@ async function convert(blob) {
   } finally { ctx.close(); }
 }
 
-document.querySelectorAll(".scene").forEach(box => {
-  const i = Number(box.dataset.scene);
-  const button = box.querySelector(".rec"), timer = box.querySelector(".timer");
-  const player = box.querySelector("audio"), input = box.querySelector("input[type=file]");
+const boxes = [...document.querySelectorAll(".scene")];
+const tooShort = [];
 
-  const save = document.createElement("a");
-  save.textContent = "Muat turun rakaman saya"; save.hidden = true;
-  player.after(save);
-  const show = (blob, filename) => {
-    player.src = save.href = URL.createObjectURL(blob);
-    save.download = filename; player.hidden = save.hidden = false;
-  };
+// Simpan rakaman bagi senario i (daripada mikrofon atau fail) dan hidupkan butang Main
+function setAudio(i, file, note) {
+  const box = boxes[i], player = box.querySelector("audio");
+  recorded[i] = file;
+  player.src = URL.createObjectURL(file); player.hidden = false;
+  box.querySelector(".play").disabled = false;
+  box.querySelector(".timer").textContent = note;
+}
 
-  input.addEventListener("change", async () => {
-    const file = input.files[0];
-    if (!file) return;
-    if (active) { input.value = ""; timer.textContent = "Hentikan rakaman dahulu."; return; }
-    delete recorded[i]; player.hidden = save.hidden = true; timer.textContent = "";
-    if (/\.(wav|mp3)$/i.test(file.name)) { show(file, file.name); return; }
-    active = { button: null, stop() {} };
-    timer.textContent = "Menukar fail kepada WAV...";
-    try {
-      const wav = await convert(file);
-      recorded[i] = new File([wav], `scene${i + 1}.wav`, { type: "audio/wav" });
-      show(wav, `rakaman-senario-${i + 1}.wav`);
-      timer.textContent = "Fail sedia dihantar.";
-    } catch (e) {
-      input.value = "";
-      timer.textContent = "Fail ini tidak boleh dibaca. Gunakan WAV, MP3 atau M4A.";
-    } finally { active = null; }
-  });
+boxes.forEach((box, i) => {
+  const button = box.querySelector(".rec"), play = box.querySelector(".play");
+  const timer = box.querySelector(".timer"), player = box.querySelector("audio");
+
+  play.addEventListener("click", () => player.paused ? player.play() : player.pause());
+  player.addEventListener("play", () => play.textContent = "❚❚ Jeda");
+  ["pause", "ended"].forEach(e => player.addEventListener(e, () => play.textContent = "▶ Main"));
 
   button.addEventListener("click", async () => {
-    if (active) { if (active.button === button) active.stop(); else timer.textContent = "Hentikan rakaman lain dahulu."; return; }
+    if (active) { if (active.button === button) active.stop(); else timer.textContent = "Tunggu rakaman lain selesai."; return; }
     active = { button, stop() {} };
+    player.pause();
     let stream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({
@@ -85,20 +74,40 @@ document.querySelectorAll(".scene").forEach(box => {
       button.textContent = "● Rakam semula";
       timer.textContent = "Memproses...";
       try {
-        if (seconds < (CONFIG.MIN_SECONDS ?? 120)) {
-          timer.textContent = `Terlalu pendek (${clock(seconds)}). Minimum 2 minit.`;
-          return;
-        }
         const wav = await convert(new Blob(chunks));
-        recorded[i] = new File([wav], `scene${i + 1}.wav`, { type: "audio/wav" });
-        input.value = "";
-        show(wav, `rakaman-senario-${i + 1}.wav`);
-        timer.textContent = "Rakaman siap " + clock(seconds);
+        tooShort[i] = seconds < (CONFIG.MIN_SECONDS ?? 120);
+        setAudio(i, new File([wav], `scene${i + 1}.wav`, { type: "audio/wav" }),
+          tooShort[i] ? `Terlalu pendek (${clock(seconds)}). Minimum 2 minit, sila rakam semula.` : `✓ Rakaman siap ${clock(seconds)}`);
       } catch (e) {
-        timer.textContent = "Rakaman gagal diproses. Cuba lagi atau muat naik fail.";
+        timer.textContent = "Rakaman gagal diproses. Cuba lagi.";
       } finally { active = null; }
     };
     button.textContent = "■ Berhenti";
     rec.start(1000);
   });
+});
+
+document.getElementById("semua").addEventListener("change", async e => {
+  const note = document.getElementById("semuaMsg");
+  const files = [...e.target.files].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  e.target.value = "";
+  if (active) { note.textContent = "Hentikan rakaman dahulu."; return; }
+  if (files.length > 4) { note.textContent = "Pilih maksimum 4 fail."; return; }
+  // 4 fail: ikut susunan nama. Kurang daripada 4: isi senario yang masih kosong.
+  const slots = [0, 1, 2, 3].filter(i => files.length === 4 || !recorded[i] || tooShort[i]);
+  if (files.length > slots.length) { note.textContent = "Untuk menggantikan rakaman, pilih keempat-empat fail sekali gus."; return; }
+  active = { button: null, stop() {} };
+  note.textContent = "Memproses fail...";
+  try {
+    for (let n = 0; n < files.length; n++) {
+      const f = files[n], i = slots[n];
+      const file = /\.(wav|mp3)$/i.test(f.name) ? f
+        : new File([await convert(f)], `scene${i + 1}.wav`, { type: "audio/wav" });
+      tooShort[i] = false;
+      setAudio(i, file, `✓ Fail dipilih: ${f.name}`);
+    }
+    note.textContent = `✓ ${files.length} fail dipilih. Tekan Main di setiap senario untuk semak.`;
+  } catch (err) {
+    note.textContent = "Ada fail yang tidak boleh dibaca. Gunakan WAV, MP3 atau M4A.";
+  } finally { active = null; }
 });

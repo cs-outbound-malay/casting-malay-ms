@@ -88,25 +88,6 @@ P: Boleh, jangan lupa hubungi saya.
 K: Faham. Kami akan maklumkan perkembangan melalui saluran rasmi yang encik/cik persetujui. Terima kasih kerana menjelaskan isu ini, dan kami mohon maaf atas kesulitan. Kalau ada perkembangan, boleh tambah melalui ruangan selepas jualan pesanan. Selamat tinggal.`
 ];
 
-const NAMA = ["Kutipan Kewangan", "Pemasaran Pinjaman", "Logistik Kargo", "E-dagang Runcit"];
-const teks = i => `${i + 1}. ${NAMA[i]}\r\nBaca baris "Anda" sahaja. Berhenti seketika pada baris "Pelanggan".\r\n\r\n` +
-  SKRIP[i].split("\n").map(l => (l.startsWith("K:") ? "Anda: " : "Pelanggan: ") + l.slice(3)).join("\r\n\r\n");
-
-function butangSkrip(label, filename, isi) {
-  const b = document.createElement("button");
-  b.type = "button"; b.textContent = label;
-  b.addEventListener("click", () => {
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob(["\ufeff" + isi], { type: "text/plain;charset=utf-8" }));
-    a.download = filename; a.click();
-  });
-  return b;
-}
-
-const semua = butangSkrip("⬇ Muat turun semua skrip", "skrip-casting-MS.txt",
-  SKRIP.map((_, i) => teks(i)).join("\r\n\r\n\r\n"));
-document.querySelector(".scene").before(semua);
-
 document.querySelectorAll(".scene").forEach(box => {
   const details = document.createElement("details");
   const title = document.createElement("summary");
@@ -122,7 +103,5 @@ document.querySelectorAll(".scene").forEach(box => {
     p.textContent = (cs ? "Anda: " : "Pelanggan: ") + line.slice(3);
     details.append(p);
   });
-  const i = Number(box.dataset.scene);
-  box.querySelector(".rec").before(details,
-    butangSkrip("⬇ Muat turun skrip", `skrip-${i + 1}-${NAMA[i].replace(/ /g, "-")}.txt`, teks(i)), " ");
+  box.querySelector(".rec").before(details);
 });
