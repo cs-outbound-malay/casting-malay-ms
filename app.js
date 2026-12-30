@@ -51,7 +51,9 @@ function render(note) {
   $("next").disabled = recording || turn === total - 1;
   $("send").textContent = `⬆ ${done.has(scene) ? "Hantar semula" : "Hantar"} senario ${scene + 1} (${count(scene)}/${total} bahagian)`;
   $("send").disabled = recording || working || count(scene) < total || Date.now() > DEADLINE;
-  $("thanks").hidden = done.size < 4;
+  const total4 = [0, 1, 2, 3].filter(s => done.has(s) || count(s) === TURNS[s].length).length;
+  $("semua").textContent = `✔ Hantar semua (${total4}/4 senario siap)`;
+  $("semua").disabled = recording || working || !total4 || Date.now() > DEADLINE;
   $("state").textContent = note ?? (recording ? "Sedang merakam..." : clip ? "✓ Bahagian ini sudah dirakam." : "");
 }
 
@@ -127,38 +129,60 @@ const toBase64 = blob => new Promise((ok, fail) => {
 const save = () => { if (session) try { localStorage.setItem(KEY, JSON.stringify({ ...session, done: [...done] })); } catch (e) {} };
 const lockDetails = on => form.querySelectorAll("input:not([type=hidden]),select,textarea").forEach(el => el.disabled = on);
 
-$("send").addEventListener("click", async () => {
-  const s = scene, total = TURNS[s].length;
-  if (count(s) < total) return;   // satu naskah = satu fail lengkap
-  if (!session && !form.reportValidity()) { msg.textContent = "Lengkapkan maklumat anda dan tandakan persetujuan dahulu."; return; }
+const complete = s => count(s) === TURNS[s].length;
+const scenes = [0, 1, 2, 3];
+
+// hantar senario dalam senarai, satu fail bagi setiap senario. Pulangkan true jika semua berjaya.
+async function sendScenes(list) {
+  if (!session && !form.reportValidity()) { msg.textContent = "Lengkapkan maklumat anda dan tandakan persetujuan dahulu."; return false; }
   working = true; render();
-  let pct = 0;
   const bar = $("bar"); bar.hidden = false; bar.value = 0;
-  msg.textContent = "Menggabungkan rakaman...";
-  const timer = setInterval(() => {
-    bar.value = pct = Math.min(95, pct + (95 - pct) * 0.04 + 0.3);
-    msg.textContent = `Memuat naik... kira-kira ${Math.round(pct)}%. Jangan tutup halaman ini.`;
-  }, 700);
+  let ok = false;
   try {
-    const data = await toBase64(await merge(s));
-    if (!session) {
-      const info = { ...Object.fromEntries(new FormData(form)), nda_url: CONFIG.NDA_URL };
-      const out = await api({ action: "daftar", data: info });
-      session = { id: out.id, token: out.token }; lockDetails(true); save();
+    for (const [n, s] of list.entries()) {
+      msg.textContent = `Memuat naik senario ${s + 1} (${n + 1} daripada ${list.length}). Jangan tutup halaman ini.`;
+      const data = await toBase64(await merge(s));
+      if (!session) {
+        const info = { ...Object.fromEntries(new FormData(form)), nda_url: CONFIG.NDA_URL };
+        const out = await api({ action: "daftar", data: info });
+        session = { id: out.id, token: out.token }; lockDetails(true); save();
+      }
+      await api({ action: "upload", id: session.id, token: session.token, scene: s, ext: "wav", data });
+      done.add(s); save();
+      bar.value = (n + 1) / list.length * 100;
     }
-    await api({ action: "upload", id: session.id, token: session.token, scene: s, ext: "wav", data });
-    done.add(s); save();
-    msg.textContent = `✓ Senario ${s + 1} sudah dihantar.`;
-    const next = [0, 1, 2, 3].find(i => !done.has(i));
-    if (next !== undefined) { scene = next; turn = 0; }
+    msg.textContent = list.length ? "✓ Sudah dihantar." : "";
+    ok = true;
   } catch (err) {
-    msg.textContent = `Gagal: ${err.message}. Cuba tekan Hantar sekali lagi.`;
+    msg.textContent = `Gagal: ${err.message}. Cuba tekan butang hantar sekali lagi.`;
     if (err.message === "Penyertaan tidak dijumpai") {
       session = null; done.clear(); lockDetails(false);
       try { localStorage.removeItem(KEY); } catch (e) {}
     }
-  } finally { clearInterval(timer); bar.hidden = true; working = false; render(); }
+  } finally { bar.hidden = true; working = false; render(); }
+  return ok;
+}
+
+$("send").addEventListener("click", async () => {
+  const s = scene;
+  if (!complete(s) || !await sendScenes([s])) return;
+  const next = scenes.find(i => !done.has(i));
+  if (next !== undefined) { scene = next; turn = 0; render(); }
 });
+
+function showThanks(on) {
+  document.querySelector("main").hidden = on;
+  $("terima").hidden = !on;
+  window.scrollTo(0, 0);
+}
+
+$("semua").addEventListener("click", async () => {
+  const ready = scenes.filter(s => complete(s) && !done.has(s));
+  const total = done.size + ready.length;
+  if (total < 4 && !confirm(`Baru ${total} daripada 4 senario yang lengkap. Hantar sekarang? Senario yang belum lengkap tidak akan dihantar.`)) return;
+  if (await sendScenes(ready)) showThanks(true);
+});
+$("ganti").addEventListener("click", () => { msg.textContent = ""; showThanks(false); });
 
 $("baru").addEventListener("click", async () => {
   if (rec || working || !confirm("Padam data dan rakaman pada peranti ini untuk pendaftar baharu?")) return;
