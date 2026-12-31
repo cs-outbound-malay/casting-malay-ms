@@ -94,7 +94,7 @@ const edits = boxes.map((box, i) => {
     state.samples = samples; state.from = state.to = 0; el.hidden = false;
     const seconds = samples.length / 44100;
     tooShort[i] = seconds < minSeconds();
-    if (tooShort[i]) box.querySelector(".timer").textContent = `Terlalu pendek (${clock(seconds)}). Minimum 40 saat, ${box.closest(".mode-telefon") ? "pilih fail yang lebih panjang" : "tekan Sambung rakaman"}.`;
+    if (tooShort[i]) box.querySelector(".timer").textContent = `Terlalu pendek (${clock(seconds)}). Minimum 1 minit, tekan Sambung rakaman.`;
     refresh();
   };
   return state;

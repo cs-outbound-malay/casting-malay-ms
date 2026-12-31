@@ -34,34 +34,4 @@ summary{cursor:pointer;font-weight:600;color:#2348b8}
 .editor canvas{width:100%;height:80px;border:1px solid #c5ccd8;border-radius:8px;touch-action:none;cursor:crosshair}
 .editor button{margin:8px 4px 0 0;padding:9px 12px}
 .sending .editor,.sending .rec{pointer-events:none;opacity:.5}
-label.pilih{display:flex;gap:10px;align-items:flex-start;font-weight:400;border:1px solid #c5ccd8;border-radius:10px;padding:12px;margin:8px 0;cursor:pointer}
-label.pilih:has(:checked){border-color:#2348b8;background:#eef2fd}
-input[type=radio]{width:auto;margin-top:5px}
-.mode-web .telefon,.mode-telefon .web{display:none}
-.mode-telefon .scene :is(p,details,.rec,.pause,.play,.editor,.hantar){display:none}
-.terima{text-align:center;padding:40px 20px;margin-top:40px}
-.takes>div{border:1px solid #dde1e8;border-radius:8px;padding:10px;margin-top:8px}
-.takes:not(:empty){margin-top:14px}
-.takes button{margin:8px 8px 0 0;padding:8px 12px}
-.sending .takes .guna{pointer-events:none;opacity:.5}
 progress{display:block;width:100%;height:14px;margin-top:8px;accent-color:#2348b8}
-.mode-telefon .scene{display:none}
-.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.tabs button{margin:0;padding:10px;font-size:.85rem;background:#eef2fd;color:#2348b8}
-.tabs button.on{background:#2348b8;color:#fff}
-.turn{border:1px solid #dde1e8;border-radius:12px;padding:14px;margin-top:14px}
-.cue{color:#6b7280;font-style:italic}
-.say{font-size:1.15rem;line-height:1.7;color:#123a9c}
-button.big{width:100%;padding:15px}
-.nav{display:flex;justify-content:space-between;gap:8px}
-button.link{background:none;color:#5b6575;padding:0;font-weight:400;text-decoration:underline}
-.thanks{background:#e8f6ec;border:1px solid #9fd0ad;border-radius:10px;padding:14px;margin-bottom:12px}
-.script{max-height:320px;overflow:auto;border:1px solid #dde1e8;border-radius:8px;padding:4px 12px}
-#wave{width:100%;height:80px;border:1px solid #c5ccd8;border-radius:8px;touch-action:none}
-.script{max-height:55vh;overflow:auto;border:1px solid #dde1e8;border-radius:12px;padding:0 10px}
-.script p{margin:10px 0;padding:10px 14px;border-radius:10px;font-size:1rem;line-height:1.65}
-.script .say{background:#eef2fd;border-left:4px solid #2348b8;color:#1c2330}
-.script .cue{background:#f3f4f6;margin-left:28px;font-size:.9rem;font-style:normal;color:#5b6575}
-.script b{display:block;font-size:.75rem;letter-spacing:.03em;color:#2348b8}
-.script .cue b{color:#6b7280}
-#buang,#hapus,#undo{margin:8px 6px 0 0;padding:9px 12px;background:#eef2fd;color:#2348b8}
