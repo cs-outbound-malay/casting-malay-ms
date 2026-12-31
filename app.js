@@ -64,7 +64,7 @@ function save() {
 }
 
 function markDone(i) {
-  done.add(i); lock(i, false);
+  done.add(i); lock(i, false); paint();
   parts[i].send.textContent = `⬆ Hantar semula senario ${i + 1}`;
   parts[i].status.textContent = "✓ Sudah dimuat naik";
   if (done.size === 4) {
@@ -80,7 +80,7 @@ function changed(i) {
   if (!done.delete(i)) return;
   parts[i].status.textContent = "Rakaman baharu belum dihantar. Tekan Hantar semula.";
   msg.textContent = "";
-  save();
+  save(); paint();
 }
 
 function register() {
@@ -166,3 +166,19 @@ function tick() {
   $("countdown").textContent = `Tinggal ${Math.floor(ms / 864e5)} hari ${Math.floor(ms / 36e5) % 24} jam`;
 }
 tick(); setInterval(tick, 60000);
+
+// satu kategori dipaparkan pada satu masa
+function paint() {
+  document.querySelectorAll(".tabs button").forEach((b, i) => {
+    b.textContent = b.textContent.replace("✓ ", "");
+    if (done.has(i)) b.textContent = "✓ " + b.textContent;
+  });
+}
+function show(n) {
+  if (active) { msg.textContent = "Hentikan rakaman dahulu sebelum tukar kategori."; return; }
+  boxes.forEach((box, i) => { box.hidden = i !== n; box.querySelector("audio").pause(); });
+  document.querySelectorAll(".tabs button").forEach((b, i) => b.classList.toggle("on", i === n));
+}
+document.querySelectorAll(".tabs button").forEach((b, i) => b.addEventListener("click", () => show(i)));
+document.querySelectorAll(".scene details").forEach(d => d.open = true);
+paint(); show(0);
