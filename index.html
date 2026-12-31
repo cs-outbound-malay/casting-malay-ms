@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Uji Bakat Suara Sema (MS)</title>
-<link rel="stylesheet" href="style.css?v=23">
+<link rel="stylesheet" href="style.css?v=20">
 </head>
 <body>
 <main>
 <h1>Uji Bakat Suara (MS): Khidmat Pelanggan Panggilan Keluar TTS</h1>
-<p><b>Tarikh tutup: 7 Januari 2027, 11:59 malam waktu Malaysia (10:59 malam waktu Jakarta)</b><br><span id="countdown" class="small"></span></p>
+<p><b>Tarikh tutup: 6 Januari 2027, 11:59 malam waktu Malaysia (10:59 malam waktu Jakarta)</b><br><span id="countdown" class="small"></span></p>
 
 <section class="card">
 <h2>Tentang projek</h2>
@@ -48,47 +48,40 @@
 <textarea id="pengalaman" name="pengalaman" rows="4" required maxlength="2000"></textarea>
 <label for="rate">Kadar anda (USD bagi setiap jam audio siap)</label><input id="rate" name="rate" type="number" min="1" step="any" required>
 
-<h2>Perjanjian Kerahsiaan (NDA)</h2>
-<p><a id="nda" target="_blank" rel="noopener">Buka dan baca NDA</a></p>
-<label class="check"><input type="checkbox" name="setuju_nda" id="setuju_nda" required><span>Saya telah membaca dan bersetuju dengan NDA.</span></label>
 
 <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
 <label class="check"><input type="checkbox" name="setuju" required><span>Saya bersetuju Sema menyimpan data dan rakaman saya untuk menilai uji bakat ini, dan saya memahami syarat penggunaan di atas.</span></label>
 <h2>Rakam suara anda</h2>
-<p class="small">Pilih kategori, tekan <b>Mula rakam</b> dan baca semua baris anda dalam satu rakaman (minimum 10 saat, maksimum 5 minit). Tekan <b>Jeda</b> semasa giliran Pelanggan supaya masa tidak dikira. Boleh jeda, sambung, potong atau padam.</p>
+<p class="small">Pilih senario, rakam satu bahagian demi satu, kemudian tekan <b>Hantar</b>. Silap? Tekan <b>Rakam semula</b>. Selepas dihantar pun, anda masih boleh ganti dan hantar semula.</p>
+<div id="thanks" class="thanks" hidden><b>Terima kasih!</b> Keempat-empat senario sudah kami terima. Jika anda terpilih, kami akan menghubungi anda.</div>
 <div id="tabs" class="tabs"><button type="button"></button><button type="button"></button><button type="button"></button><button type="button"></button></div>
 <div class="turn">
-<div id="script" class="script"></div>
-<button type="button" id="rec" class="big"></button>
-<button type="button" id="pause" class="big" hidden></button>
+<div class="small" id="step"></div>
+<progress id="pos" value="1"></progress>
+<p id="cue" class="cue"></p>
+<p class="small"><b>Anda baca:</b></p>
+<p id="say" class="say"></p>
+<button type="button" id="rec" class="big">● Rakam</button>
+<audio id="player" controls hidden></audio>
 <div id="state" class="msg" role="status"></div>
-<div id="edit" hidden>
-<audio id="player" controls></audio>
-<p class="small">Nak potong? Seret jari pada gelombang untuk pilih bahagian, kemudian tekan Potong.</p>
-<canvas id="wave" width="600" height="80" aria-label="Gelombang rakaman"></canvas>
-<button type="button" id="buang" disabled>✂ Potong pilihan</button>
-<button type="button" id="hapus">🗑 Padam semua</button>
-</div>
-<button type="button" id="undo">↶ Undur</button>
+<div class="nav"><button type="button" id="prev">← Kembali</button><button type="button" id="next">Seterusnya →</button></div>
 </div>
 <progress id="bar" max="100" hidden></progress>
 <div id="msg" class="msg" role="status"></div>
 <button type="button" id="send" class="big"></button>
-<button type="button" id="semua" class="big"></button>
+<p><button type="button" id="baru" class="link">Daftar sebagai orang lain</button></p>
 </form>
 </main>
 <main id="terima" hidden>
 <section class="card terima">
 <h1 tabindex="-1">Terima kasih!</h1>
-<p>Rakaman anda telah selamat kami terima.</p>
-<p>Kami amat menghargai masa, usaha dan suara yang anda kongsikan. Setiap penyertaan sangat bermakna buat kami.</p>
-<p>Jika anda terpilih oleh klien, kami akan menghubungi anda melalui WhatsApp atau e-mel.</p>
+<p>Penyertaan anda telah kami terima. Kami menghargai masa dan usaha anda untuk menyertai uji bakat suara ini.</p>
+<p>Jika anda terpilih, kami akan menghubungi anda melalui WhatsApp atau e-mel.</p>
 <p class="small">Anda kini boleh menutup halaman ini.</p>
 <button type="button" id="ganti">Semak atau ganti rakaman</button>
 </section>
-</main>
 <script src="config.js"></script>
-<script src="scripts.js?v=4"></script>
-<script src="app.js?v=30"></script>
+<script src="scripts.js?v=3"></script>
+<script src="app.js?v=22"></script>
 </body>
 </html>
