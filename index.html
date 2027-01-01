@@ -52,7 +52,7 @@
 <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
 <label class="check"><input type="checkbox" name="setuju" required><span>Saya bersetuju Sema menyimpan data dan rakaman saya untuk menilai uji bakat ini, dan saya memahami syarat penggunaan di atas.</span></label>
 <h2>Rakam suara anda</h2>
-<p class="small">Pilih kategori, tekan <b>Mula rakam</b> dan baca semua baris anda dalam satu rakaman (minimum 10 saat, maksimum 5 minit). Tekan <b>Jeda</b> semasa giliran Pelanggan supaya masa tidak dikira. Boleh jeda, sambung, potong atau padam.</p>
+<p class="small">Pilih kategori, tekan <b>Mula rakam</b> dan baca semua baris anda dalam satu rakaman (minimum 10 saat, maksimum 5 minit). Tekan <b>Jeda &amp; edit</b> untuk berhenti sementara, dengar atau potong, kemudian sambung. Tekan <b>Berhenti &amp; muat naik</b> apabila siap, dan rakaman dihantar secara automatik.</p>
 <p class="small">💡 Anda boleh improve skrip agar lebih natural dalam bahasa anda. Jika skrip terlalu panjang, sila improve kandungannya dengan mengekalkan maksud yang sama.</p>
 <p class="small">⚠️ <b>Kesemua empat senario mesti dirakam oleh calon yang sama</b> untuk memastikan konsistensi ciri suara merentas pelbagai situasi dan konteks emosi.</p>
 <div id="tabs" class="tabs"><button type="button"></button><button type="button"></button><button type="button"></button><button type="button"></button></div>
@@ -60,6 +60,7 @@
 <div id="script" class="script"></div>
 <button type="button" id="rec" class="big"></button>
 <button type="button" id="pause" class="big" hidden></button>
+<button type="button" id="siap" class="big" hidden></button>
 <div id="state" class="msg" role="status"></div>
 <div id="edit" hidden>
 <audio id="player" controls></audio>
@@ -72,7 +73,6 @@
 </div>
 <progress id="bar" max="100" hidden></progress>
 <div id="msg" class="msg" role="status"></div>
-<button type="button" id="send" class="big"></button>
 <button type="button" id="semua" class="big"></button>
 </form>
 </main>
@@ -88,6 +88,6 @@
 </main>
 <script src="config.js"></script>
 <script src="scripts.js?v=4"></script>
-<script src="app.js?v=33"></script>
+<script src="app.js?v=34"></script>
 </body>
 </html>

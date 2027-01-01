@@ -8,6 +8,7 @@ const scenes = [0, 1, 2, 3];
 
 let scene = 0, rec = null, working = false, session = null, done = new Set();
 const clips = {}, history = [[], [], [], []];   // sampel audio bagi setiap kategori
+let uploadAfter = false;                        // true jika tekan Berhenti & muat naik
 let from = 0, to = 0, anchor = null;            // bahagian gelombang yang dipilih
 const secs = s => clips[s] ? clips[s].length / RATE : 0;
 const complete = s => secs(s) >= MIN && secs(s) <= MAX;
@@ -81,10 +82,14 @@ function render(note) {
     p.append(who, l.slice(2).trim());
     return p;
   }));
-  $("rec").textContent = on ? "■ Berhenti" : clip ? "➕ Sambung rakaman" : "● Mula rakam";
+  $("rec").textContent = clip ? "➕ Sambung rakaman" : "● Mula rakam";
+  $("rec").hidden = on;
   $("rec").disabled = working;
   $("pause").hidden = !on;
-  $("pause").textContent = rec?.state === "paused" ? "▶ Teruskan" : "⏸ Jeda";
+  $("pause").textContent = "⏸ Jeda & edit";
+  $("siap").hidden = !on && (!clip || done.has(scene));
+  $("siap").textContent = on ? "■ Berhenti & muat naik" : "⬆ Siap, muat naik";
+  $("siap").disabled = working || (!on && Date.now() > DEADLINE);
   $("edit").hidden = !clip || busy;
   $("undo").disabled = busy || !history[scene].length;
   const player = $("player");
@@ -92,8 +97,6 @@ function render(note) {
   if (!clip || on) player.pause();
   draw();
   const ready = scenes.filter(s => done.has(s) || complete(s)).length, closed = Date.now() > DEADLINE;
-  $("send").textContent = `⬆ Hantar kategori ${scene + 1} sahaja`;
-  $("send").disabled = busy || !complete(scene) || closed;
   $("semua").textContent = `✔ Hantar semua (${ready}/4 kategori siap)`;
   $("semua").disabled = busy || !ready || closed;
   $("state").textContent = note ?? (on ? "" : !clip ? "Belum ada rakaman."
@@ -108,6 +111,7 @@ $("rec").addEventListener("click", async () => {
   working = true; render("Membuka mikrofon...");
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    uploadAfter = false;
     const chunks = [], s = scene, before = secs(s);
     let total = 0;
     rec = new MediaRecorder(stream);
@@ -129,6 +133,7 @@ $("rec").addEventListener("click", async () => {
         setClip(s, clips[s] ? join(clips[s], extra) : extra);
       } catch (e) { note = "Rakaman gagal diproses. Cuba lagi."; }
       working = false; render(note);
+      if (uploadAfter && !note) finish(s);
     };
     rec.start(1000);
     working = false; render();
@@ -137,11 +142,7 @@ $("rec").addEventListener("click", async () => {
     render("Mikrofon tidak boleh digunakan. Benarkan akses mikrofon, atau buka pautan di Chrome/Safari.");
   }
 });
-$("pause").addEventListener("click", () => {
-  if (!rec) return;
-  rec.state === "paused" ? rec.resume() : rec.pause();
-  render(rec.state === "paused" ? "Dijeda. Tekan Teruskan." : "● Merakam");
-});
+$("pause").addEventListener("click", () => { if (rec) { uploadAfter = false; rec.stop(); } });
 $("tabs").querySelectorAll("button").forEach((b, s) => b.addEventListener("click", () => { scene = s; from = to = 0; msg.textContent = ""; render(); }));
 
 const at = e => { const r = $("wave").getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); };
@@ -213,12 +214,16 @@ async function sendScenes(list) {
   return ok;
 }
 
-$("send").addEventListener("click", async () => {
-  const s = scene;
+// kategori siap: terus dimuat naik
+async function finish(s) {
   checkPerson();
-  if (!complete(s) || !await sendScenes([s])) return;
+  if (!complete(s)) return render();
+  if (!await sendScenes([s])) return;
   const next = scenes.find(i => !done.has(i));
   if (next !== undefined) { scene = next; from = to = 0; render(); }
+}
+$("siap").addEventListener("click", () => {
+  if (rec) { uploadAfter = true; rec.stop(); } else if (!working) finish(scene);
 });
 
 function showThanks(on) {
