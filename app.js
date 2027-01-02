@@ -38,10 +38,30 @@ function toWav(samples) {
   samples.forEach((v, i) => view.setInt16(44 + i * 2, Math.max(-1, Math.min(1, v)) * 32767, true));
   return new Blob([view], { type: "audio/wav" });
 }
+
+// format audio terbaik yang disokong peranti ini (berbeza antara Android, iPhone, komputer)
+function bestMimeType() {
+  const types = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus", "audio/ogg", ""];
+  return types.find(t => !t || (window.MediaRecorder && MediaRecorder.isTypeSupported(t))) || "";
+}
+
+// nyahkod audio pada kadar asli peranti, kemudian sampel semula ke RATE supaya toWav/secs tetap tepat
 async function decode(blob) {
-  const ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: RATE });
-  try { return (await ctx.decodeAudioData(await blob.arrayBuffer())).getChannelData(0).slice(); }
-  finally { ctx.close(); }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const ctx = new AC();
+  try {
+    const buf = await ctx.decodeAudioData(await blob.arrayBuffer());
+    const data = buf.getChannelData(0);
+    if (buf.sampleRate === RATE) return data.slice();
+    const len = Math.max(1, Math.round(data.length * RATE / buf.sampleRate));
+    const out = new Float32Array(len);
+    const step = buf.sampleRate / RATE;
+    for (let i = 0; i < len; i++) {
+      const p = i * step, j = Math.min(data.length - 1, Math.floor(p)), f = p - j;
+      out[i] = data[j] * (1 - f) + (data[j + 1] ?? data[j]) * f;
+    }
+    return out;
+  } finally { ctx.close(); }
 }
 const join = (a, b) => { const out = new Float32Array(a.length + b.length); out.set(a); out.set(b, a.length); return out; };
 
@@ -114,7 +134,8 @@ $("rec").addEventListener("click", async () => {
     uploadAfter = false;
     const chunks = [], s = scene, before = secs(s);
     let total = 0;
-    rec = new MediaRecorder(stream);
+    const mimeType = bestMimeType();
+    rec = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
     const timer = setInterval(() => {
       if (rec?.state !== "recording") return;
       total += 0.25;
@@ -268,3 +289,4 @@ function tick() {
 }
 tick(); setInterval(tick, 60000);
 render();
+
