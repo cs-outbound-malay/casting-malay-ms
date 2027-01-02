@@ -24,7 +24,11 @@ const db = new Promise(ok => {
 });
 const keep = async s => {
   const d = await db;
-  if (d) try { const t = d.transaction("clips", "readwrite").objectStore("clips"); clips[s] ? t.put(clips[s], s) : t.delete(s); } catch (e) {}
+  if (d) try {
+    const t = d.transaction("clips", "readwrite").objectStore("clips");
+    // simpan sebagai ArrayBuffer supaya semua browser (termasuk Safari) boleh baca balik
+    clips[s] ? t.put(clips[s].buffer.slice(clips[s].byteOffset, clips[s].byteOffset + clips[s].byteLength), s) : t.delete(s);
+  } catch (e) {}
 };
 
 function toWav(samples) {
