@@ -113,7 +113,11 @@ function render(note) {
   $("edit").hidden = !clip || busy;
   $("undo").disabled = busy || !history[scene].length;
   const player = $("player");
-  if (clip && player.clip !== clip) { player.clip = clip; player.src = URL.createObjectURL(toWav(clip)); }
+  if (clip && player.clip !== clip) {
+    if (player._blobUrl) URL.revokeObjectURL(player._blobUrl);
+    player._blobUrl = URL.createObjectURL(toWav(clip));
+    player.clip = clip; player.src = player._blobUrl; player.load();
+  }
   if (!clip || on) player.pause();
   draw();
   const ready = scenes.filter(s => done.has(s) || complete(s)).length, closed = Date.now() > DEADLINE;
