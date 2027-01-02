@@ -281,7 +281,11 @@ db.then(d => {
     const c = req.result;
     if (!c) return render();
     if (sent.includes(c.key)) c.delete();
-    else clips[c.key] = c.value;
+    else {
+      // pastikan data adalah Float32Array (kadang IndexedDB pulangkan ArrayBuffer)
+      const v = c.value;
+      clips[c.key] = v instanceof Float32Array ? v : new Float32Array(v instanceof ArrayBuffer ? v : v.buffer ?? v);
+    }
     c.continue();
   };
 });
