@@ -191,6 +191,25 @@ $("rec").addEventListener("click", async () => {
       if (uploadAfter && !note) finish(s);
     };
     rec.start(1000);
+    // volume meter — tunjukkan tahap mikrofon semasa merakam
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      const actx = new AC();
+      const src = actx.createMediaStreamSource(stream);
+      const analyser = actx.createAnalyser();
+      analyser.fftSize = 256;
+      src.connect(analyser);
+      const buf = new Uint8Array(analyser.frequencyBinCount);
+      const meterEl = $("state");
+      const meterLoop = setInterval(() => {
+        if (!rec) { clearInterval(meterLoop); actx.close(); return; }
+        analyser.getByteFrequencyData(buf);
+        const vol = Math.round(buf.reduce((a, b) => a + b, 0) / buf.length);
+        const bars = Math.round(vol / 8);
+        const bar = "█".repeat(bars) + "░".repeat(Math.max(0, 12 - bars));
+        meterEl.textContent = `● Merakam ${clock(before + total)}  🎙 ${bar} ${vol > 5 ? "" : "(tiada suara)"}`;
+      }, 200);
+    } catch(e) {}
     working = false; render();
   } catch (e) {
     rec = null; working = false;
