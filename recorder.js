@@ -5,6 +5,12 @@ const isRecording = () => active !== null;
 const MAX_SECONDS = 300;
 const minSeconds = () => 0;
 
+// Deteksi format yang didukung MediaRecorder (iOS perlu mp4/aac)
+function bestMimeType() {
+  const types = ["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg;codecs=opus","audio/ogg",""];
+  return types.find(t => !t || MediaRecorder.isTypeSupported(t)) || "";
+}
+
 function toWav(samples, rate) {
   const view = new DataView(new ArrayBuffer(44 + samples.length * 2));
   const text = (at, s) => [...s].forEach((c, i) => view.setUint8(at + i, c.charCodeAt(0)));
@@ -20,14 +26,19 @@ function toWav(samples, rate) {
 const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 async function decode(blob) {
-  const ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 44100 });
+  // Jangan paksa sampleRate — biarkan device pilih sendiri (fix iOS/Android)
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
   try {
     const audio = await ctx.decodeAudioData(await blob.arrayBuffer());
-    return audio.getChannelData(0).slice();
+    return { samples: audio.getChannelData(0).slice(), rate: audio.sampleRate };
   } finally { ctx.close(); }
 }
 
-const convert = async blob => toWav(await decode(blob), 44100);
+const convert = async blob => {
+  const { samples, rate } = await decode(blob);
+  return toWav(samples, rate);
+};
+
 let appendTo = null;   // senario yang sedang disambung
 
 const boxes = [...document.querySelectorAll(".scene")];
@@ -73,8 +84,10 @@ boxes.forEach((box, i) => {
       timer.textContent = "Mikrofon tidak boleh digunakan. Benarkan akses mikrofon, atau buka pautan ini di Chrome/Safari.";
       return;
     }
-    const chunks = [], rec = new MediaRecorder(stream);
-    let before = 0, since = Date.now();   // masa jeda tidak dikira
+    const chunks = [];
+    const mimeType = bestMimeType();
+    const rec = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+    let before = 0, since = Date.now();
     const elapsed = () => before + (rec.state === "paused" ? 0 : (Date.now() - since) / 1000);
     const tick = setInterval(() => {
       if (rec.state !== "recording") return;
@@ -94,7 +107,7 @@ boxes.forEach((box, i) => {
         pause.textContent = "⏸ Rehat";
       }
     };
-    rec.ondataavailable = e => chunks.push(e.data);
+    rec.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
     rec.onstop = async () => {
       clearInterval(tick);
       if (edits[i].samples) edits[i].el.hidden = false;
@@ -104,14 +117,16 @@ boxes.forEach((box, i) => {
       button.textContent = "● Rakam semula";
       timer.textContent = "Memproses...";
       try {
+        const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
         if (append) {
-          const extra = await decode(new Blob(chunks)), old = edits[i].samples;
+          const { samples: extra } = await decode(blob);
+          const old = edits[i].samples;
           const joined = new Float32Array(old.length + extra.length);
           joined.set(old); joined.set(extra, old.length);
           edits[i].remember(); edits[i].apply(joined, "Disambung.");
           return;
         }
-        const wav = await convert(new Blob(chunks));
+        const wav = await convert(blob);
         tooShort[i] = seconds < minSeconds();
         setAudio(i, new File([wav], `scene${i + 1}.wav`, { type: "audio/wav" }),
           tooShort[i] ? `Terlalu pendek (${clock(seconds)}). Minimum 1 minit, sila rakam semula.` : `✓ Rakaman siap ${clock(seconds)}`);
@@ -125,4 +140,3 @@ boxes.forEach((box, i) => {
     pause.textContent = "⏸ Rehat"; pause.hidden = false;
   });
 });
-
