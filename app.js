@@ -78,19 +78,45 @@ function setClip(s, samples) {
 }
 
 function draw() {
-  const c = $("wave"), g = c.getContext("2d"), s = clips[scene], w = c.width, h = c.height;
+  const c = $("wave");
+  const dw = c.clientWidth || 600;
+  if (c.width !== dw) c.width = dw;
+  const g = c.getContext("2d"), s = clips[scene], w = c.width, h = c.height;
   g.clearRect(0, 0, w, h);
+  g.fillStyle = "#e8edf8"; g.fillRect(0, 0, w, h);
   if (!s) return;
-  g.fillStyle = "#ffd5d5"; g.fillRect(from * w, 0, (to - from) * w, h);
-  g.fillStyle = "#2348b8";
+  if (to > from) { g.fillStyle = "#ffc5c5"; g.fillRect(from * w, 0, (to - from) * w, h); }
   const step = s.length / w;
+  const peaks = new Float32Array(w);
+  let maxPeak = 0;
   for (let x = 0; x < w; x++) {
     let peak = 0;
-    for (let k = Math.floor(x * step); k < (x + 1) * step && k < s.length; k += 8) peak = Math.max(peak, Math.abs(s[k]));
-    g.fillRect(x, (h - Math.max(1, peak * h)) / 2, 1, Math.max(1, peak * h));
+    for (let k = Math.floor(x * step); k < (x + 1) * step && k < s.length; k += 4)
+      peak = Math.max(peak, Math.abs(s[k]));
+    peaks[x] = peak; if (peak > maxPeak) maxPeak = peak;
+  }
+  const scale = maxPeak > 0.001 ? (h * 0.9) / maxPeak : 1;
+  g.fillStyle = "#2348b8";
+  for (let x = 0; x < w; x++) {
+    const barH = Math.max(2, peaks[x] * scale);
+    g.fillRect(x, (h - barH) / 2, 1, barH);
+  }
+  const p = $("player");
+  if (p && p.duration > 0) {
+    const px = (p.currentTime / p.duration) * w;
+    g.fillStyle = "#e03030"; g.fillRect(Math.round(px) - 1, 0, 2, h);
   }
   $("buang").disabled = (to - from) * secs(scene) < 0.2;
+  $("play-sel").disabled = (to - from) * secs(scene) < 0.2;
 }
+
+let _phRaf = null;
+function startPlayhead() {
+  cancelAnimationFrame(_phRaf);
+  function loop() { draw(); _phRaf = requestAnimationFrame(loop); }
+  _phRaf = requestAnimationFrame(loop);
+}
+function stopPlayhead() { cancelAnimationFrame(_phRaf); _phRaf = null; draw(); }
 
 function render(note) {
   const clip = clips[scene], on = !!rec, busy = on || working;
@@ -177,10 +203,39 @@ $("tabs").querySelectorAll("button").forEach((b, s) => b.addEventListener("click
 const at = e => { const r = $("wave").getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); };
 $("wave").addEventListener("pointerdown", e => { anchor = from = to = at(e); $("wave").setPointerCapture(e.pointerId); draw(); });
 $("wave").addEventListener("pointermove", e => { if (anchor === null) return; from = Math.min(anchor, at(e)); to = Math.max(anchor, at(e)); draw(); });
-["pointerup", "pointercancel"].forEach(n => $("wave").addEventListener(n, () => anchor = null));
+["pointerup", "pointercancel"].forEach(n => $("wave").addEventListener(n, () => { anchor = null; draw(); }));
+
+// klik wave = seek player ke posisi itu
+(() => { try {
+  const wave = $("wave"), p = $("player");
+  wave.addEventListener("click", e => {
+    const clip = clips[scene];
+    if (!clip || !p.duration) return;
+    if (to - from > 0.01) return;
+    const r = wave.getBoundingClientRect();
+    p.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * p.duration;
+    draw();
+  });
+  p.addEventListener("play", () => startPlayhead());
+  p.addEventListener("pause", () => stopPlayhead());
+  p.addEventListener("ended", () => stopPlayhead());
+  p.addEventListener("seeked", () => draw());
+} catch(e) { console.warn("wave sync:", e); } })();
 $("buang").addEventListener("click", () => {
   const s = clips[scene], out = join(s.subarray(0, Math.floor(from * s.length)), s.subarray(Math.ceil(to * s.length)));
   setClip(scene, out.length ? out : null); render();
+});
+$("play-sel").addEventListener("click", () => {
+  const s = clips[scene], p = $("player");
+  if (!s) return;
+  const a = Math.floor(from * s.length), b = Math.ceil(to * s.length);
+  if (b - a < 1) return;
+  const part = s.slice(a, b);
+  p.pause(); p.clip = null;
+  if (p._blobUrl) URL.revokeObjectURL(p._blobUrl);
+  p._blobUrl = URL.createObjectURL(toWav(part));
+  p.src = p._blobUrl; p.load();
+  p.oncanplay = () => { p.play(); p.oncanplay = null; };
 });
 $("undo").addEventListener("click", () => {
   const prev = history[scene].pop();
